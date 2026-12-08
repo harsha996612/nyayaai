@@ -95,7 +95,7 @@ export default function PipelineDrawer({
                     width: "32px",
                     height: "32px",
                     borderRadius: "8px",
-                    background: "rgba(6, 182, 212, 0.15)",
+                    background: "var(--status-active-bg)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -164,8 +164,8 @@ export default function PipelineDrawer({
                 gap: "12px",
                 padding: "10px 14px",
                 borderRadius: "12px",
-                background: isLive ? "rgba(6, 182, 212, 0.06)" : "var(--liquid-glass-1)",
-                border: `1px solid ${isLive ? "rgba(6, 182, 212, 0.2)" : "var(--liquid-border)"}`,
+                background: isLive ? "var(--status-active-bg)" : "var(--liquid-glass-1)",
+                border: `1px solid ${isLive ? "var(--status-active-border)" : "var(--liquid-border)"}`,
               }}
             >
               {/* Live indicator */}

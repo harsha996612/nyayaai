@@ -59,8 +59,8 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     width: "36px",
                     height: "36px",
                     borderRadius: "10px",
-                    background: "rgba(20, 184, 166, 0.15)",
-                    border: "1px solid rgba(20, 184, 166, 0.3)",
+                    background: "var(--accent-teal-glow)",
+                    border: "1px solid var(--liquid-border-focus)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -111,7 +111,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     borderRadius: "14px",
                     background: selectedModel === "gemini" ? "var(--liquid-glass-3)" : "var(--liquid-glass-1)",
                     border: selectedModel === "gemini" ? "1px solid var(--accent-teal)" : "1px solid var(--liquid-border)",
-                    boxShadow: selectedModel === "gemini" ? "0 0 20px rgba(20, 184, 166, 0.2)" : "none",
+                    boxShadow: selectedModel === "gemini" ? "0 0 12px var(--accent-teal-glow)" : "none",
                     cursor: "pointer",
                     transition: "all 0.2s",
                   }}
@@ -136,7 +136,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     borderRadius: "14px",
                     background: selectedModel === "groq" ? "var(--liquid-glass-3)" : "var(--liquid-glass-1)",
                     border: selectedModel === "groq" ? "1px solid var(--accent-cyan)" : "1px solid var(--liquid-border)",
-                    boxShadow: selectedModel === "groq" ? "0 0 20px rgba(6, 182, 212, 0.2)" : "none",
+                    boxShadow: selectedModel === "groq" ? "0 0 12px var(--accent-teal-glow)" : "none",
                     cursor: "pointer",
                     transition: "all 0.2s",
                   }}
@@ -161,7 +161,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     borderRadius: "14px",
                     background: selectedModel === "local" ? "var(--liquid-glass-3)" : "var(--liquid-glass-1)",
                     border: selectedModel === "local" ? "1px solid var(--accent-amber)" : "1px solid var(--liquid-border)",
-                    boxShadow: selectedModel === "local" ? "0 0 20px rgba(245, 158, 11, 0.2)" : "none",
+                    boxShadow: selectedModel === "local" ? "0 0 12px var(--accent-teal-glow)" : "none",
                     cursor: "pointer",
                     transition: "all 0.2s",
                   }}

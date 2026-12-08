@@ -83,7 +83,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const [sessions, setSessions] = useState<ChatSession[]>(DEFAULT_SESSIONS);
   const [searchQuery, setSearchQuery] = useState("");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -185,8 +185,8 @@ export default function Sidebar({
               width: "32px",
               height: "32px",
               borderRadius: "10px",
-              background: "rgba(20, 184, 166, 0.15)",
-              border: "1px solid rgba(20, 184, 166, 0.3)",
+              background: "var(--accent-teal-glow)",
+              border: "1px solid var(--liquid-border-focus)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -482,10 +482,10 @@ export default function Sidebar({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#ffffff",
+              color: "var(--bg-base)",
               fontSize: "0.75rem",
               fontWeight: 700,
-              boxShadow: "0 2px 10px rgba(20, 184, 166, 0.3)",
+              boxShadow: "var(--shadow-liquid-sm)",
             }}
           >
             JR

@@ -68,7 +68,7 @@ export function SectionsExplorer({ sections }: SectionsExplorerProps) {
                         fontWeight: 600,
                         padding: "2px 8px",
                         borderRadius: "6px",
-                        background: "rgba(255, 255, 255, 0.08)",
+                        background: "var(--liquid-glass-1)",
                         color: "var(--text-secondary)",
                       }}
                     >
@@ -85,9 +85,9 @@ export function SectionsExplorer({ sections }: SectionsExplorerProps) {
                       fontWeight: 700,
                       padding: "3px 10px",
                       borderRadius: "9999px",
-                      background: isNonBailable ? "rgba(244, 63, 94, 0.12)" : "rgba(16, 185, 129, 0.12)",
-                      color: isNonBailable ? "#f43f5e" : "#10b981",
-                      border: `1px solid ${isNonBailable ? "rgba(244, 63, 94, 0.25)" : "rgba(16, 185, 129, 0.25)"}`,
+                      background: isNonBailable ? "var(--status-critical-bg)" : "var(--status-good-bg)",
+                      color: isNonBailable ? "var(--status-critical-text)" : "var(--status-good-text)",
+                      border: `1px solid ${isNonBailable ? "var(--status-critical-border)" : "var(--status-good-border)"}`,
                       textTransform: "uppercase",
                     }}
                   >

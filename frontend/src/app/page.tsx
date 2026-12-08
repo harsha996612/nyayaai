@@ -194,14 +194,14 @@ export default function Home() {
                 gap: "8px",
                 padding: "6px 14px",
                 borderRadius: "9999px",
-                background: isPipelineLive ? "rgba(6, 182, 212, 0.15)" : "var(--liquid-glass-2)",
-                border: isPipelineLive ? "1px solid var(--accent-cyan)" : "1px solid var(--liquid-border)",
+                background: isPipelineLive ? "var(--status-active-bg)" : "var(--liquid-glass-2)",
+                border: isPipelineLive ? "1px solid var(--status-active-border)" : "1px solid var(--liquid-border)",
                 color: isPipelineLive ? "var(--accent-cyan)" : "var(--text-secondary)",
                 fontSize: "0.75rem",
                 fontWeight: 600,
                 cursor: "pointer",
                 transition: "all 0.2s",
-                boxShadow: isPipelineLive ? "0 0 16px rgba(6, 182, 212, 0.3)" : "none",
+                boxShadow: isPipelineLive ? "0 0 12px var(--accent-teal-glow)" : "none",
               }}
             >
               <GitBranch size={13} />
@@ -240,6 +240,7 @@ export default function Home() {
         {/* Conversational Chat Workspace Container */}
         <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
           <ChatInterface
+            sidebarOpen={sidebarOpen}
             initialQuery={currentQuery}
             onStageUpdate={handleStageUpdate}
             onExecutionStart={handleExecutionStart}

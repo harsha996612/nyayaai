@@ -32,6 +32,7 @@ import {
 import { exportLegalReportPDF } from "@/lib/reportExport";
 
 interface ChatInterfaceProps {
+  sidebarOpen: boolean;
   initialQuery?: string;
   onStageUpdate: (update: StageUpdate) => void;
   onExecutionStart: () => void;
@@ -48,6 +49,7 @@ interface MessageItem {
 }
 
 export default function ChatInterface({
+  sidebarOpen,
   initialQuery = "",
   onStageUpdate,
   onExecutionStart,
@@ -316,8 +318,8 @@ export default function ChatInterface({
                   width: "36px",
                   height: "36px",
                   borderRadius: "12px",
-                  background: "rgba(20, 184, 166, 0.15)",
-                  border: "1px solid rgba(20, 184, 166, 0.3)",
+                  background: "var(--accent-teal-glow)",
+                  border: "1px solid var(--liquid-border-focus)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -397,7 +399,7 @@ export default function ChatInterface({
         style={{
           position: "fixed",
           bottom: 0,
-          left: 0,
+          left: sidebarOpen ? "280px" : 0,
           right: 0,
           zIndex: 90,
           padding: "16px 24px 24px",
@@ -458,7 +460,7 @@ export default function ChatInterface({
               value={queryInput}
               onChange={handleTextareaInput}
               onKeyDown={handleKeyDown}
-              placeholder="State facts, attach case documents/photos of FIR, or ask what sections apply & what are the case breakthroughs..."
+              placeholder="Ask a legal question, describe the facts, or attach a case document…"
               disabled={isProcessing}
               style={{
                 width: "100%",
@@ -602,9 +604,9 @@ function RecommendationResultView({ rec }: { rec: FinalRecommendation }) {
               fontWeight: 700,
               padding: "3px 10px",
               borderRadius: "9999px",
-              background: "rgba(20, 184, 166, 0.12)",
+              background: "var(--accent-teal-glow)",
               color: "var(--accent-teal)",
-              border: "1px solid rgba(20, 184, 166, 0.25)",
+              border: "1px solid var(--liquid-border-focus)",
               letterSpacing: "0.04em",
               textTransform: "uppercase",
             }}
@@ -629,16 +631,16 @@ function RecommendationResultView({ rec }: { rec: FinalRecommendation }) {
               gap: "6px",
               padding: "5px 12px",
               borderRadius: "9999px",
-              background: isExporting ? "var(--liquid-glass-1)" : "rgba(20, 184, 166, 0.1)",
-              border: "1px solid rgba(20, 184, 166, 0.3)",
+              background: isExporting ? "var(--liquid-glass-1)" : "var(--accent-teal-glow)",
+              border: "1px solid var(--liquid-border-focus)",
               color: isExporting ? "var(--text-muted)" : "var(--accent-teal)",
               fontSize: "0.75rem",
               fontWeight: 600,
               cursor: isExporting ? "not-allowed" : "pointer",
               transition: "all 0.2s",
             }}
-            onMouseEnter={(e) => { if (!isExporting) e.currentTarget.style.background = "rgba(20, 184, 166, 0.18)"; }}
-            onMouseLeave={(e) => { if (!isExporting) e.currentTarget.style.background = "rgba(20, 184, 166, 0.1)"; }}
+            onMouseEnter={(e) => { if (!isExporting) e.currentTarget.style.background = "var(--liquid-glass-1)"; }}
+            onMouseLeave={(e) => { if (!isExporting) e.currentTarget.style.background = "var(--accent-teal-glow)"; }}
           >
             <CheckCircle2 size={12} />
             <span>{isExporting ? "Exporting..." : "Export PDF Report"}</span>

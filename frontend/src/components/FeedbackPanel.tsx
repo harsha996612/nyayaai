@@ -98,7 +98,7 @@ export function FeedbackPanel({ query, recommendationText }: FeedbackPanelProps)
             fontWeight: 600,
             cursor: isSubmitting ? "not-allowed" : "pointer",
             border: currentAction === "accept" ? "1px solid var(--accent-emerald)" : "1px solid var(--glass-border-outer)",
-            background: currentAction === "accept" ? "rgba(16, 185, 129, 0.15)" : "var(--glass-2)",
+            background: currentAction === "accept" ? "var(--status-good-bg)" : "var(--glass-2)",
             color: currentAction === "accept" ? "var(--accent-emerald)" : "var(--text-secondary)",
             transition: "all 0.2s",
           }}
@@ -120,7 +120,7 @@ export function FeedbackPanel({ query, recommendationText }: FeedbackPanelProps)
             fontWeight: 600,
             cursor: isSubmitting ? "not-allowed" : "pointer",
             border: currentAction === "edit" ? "1px solid var(--accent-cyan)" : "1px solid var(--glass-border-outer)",
-            background: currentAction === "edit" ? "rgba(6, 182, 212, 0.15)" : "var(--glass-2)",
+            background: currentAction === "edit" ? "var(--status-active-bg)" : "var(--glass-2)",
             color: currentAction === "edit" ? "var(--accent-cyan)" : "var(--text-secondary)",
             transition: "all 0.2s",
           }}
@@ -142,7 +142,7 @@ export function FeedbackPanel({ query, recommendationText }: FeedbackPanelProps)
             fontWeight: 600,
             cursor: isSubmitting ? "not-allowed" : "pointer",
             border: currentAction === "reject" ? "1px solid var(--accent-rose)" : "1px solid var(--glass-border-outer)",
-            background: currentAction === "reject" ? "rgba(244, 63, 94, 0.15)" : "var(--glass-2)",
+            background: currentAction === "reject" ? "var(--status-critical-bg)" : "var(--glass-2)",
             color: currentAction === "reject" ? "var(--accent-rose)" : "var(--text-secondary)",
             transition: "all 0.2s",
           }}
@@ -199,8 +199,8 @@ export function FeedbackPanel({ query, recommendationText }: FeedbackPanelProps)
             marginTop: "12px",
             padding: "10px 14px",
             borderRadius: "10px",
-            background: "rgba(20, 184, 166, 0.08)",
-            border: "1px solid rgba(20, 184, 166, 0.2)",
+            background: "var(--accent-teal-glow)",
+            border: "1px solid var(--liquid-border-focus)",
             display: "flex",
             alignItems: "center",
             gap: "8px",

@@ -18,19 +18,19 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
   const strokeDashoffset = circumference - (score / 100) * circumference;
 
   const getColor = () => {
-    if (score >= 85) return "#10b981"; // Emerald
-    if (score >= 65) return "#f59e0b"; // Amber
-    return "#f43f5e"; // Rose
+    if (score >= 85) return "var(--status-good-text)";
+    if (score >= 65) return "var(--status-caution-text)";
+    return "var(--status-critical-text)";
   };
 
   const getBadgeStyle = () => {
     if (metrics.confidence_level === "high") {
-      return { bg: "rgba(16, 185, 129, 0.12)", text: "#10b981", border: "rgba(16, 185, 129, 0.25)" };
+      return { bg: "var(--status-good-bg)", text: "var(--status-good-text)", border: "var(--status-good-border)" };
     }
     if (metrics.confidence_level === "medium") {
-      return { bg: "rgba(245, 158, 11, 0.12)", text: "#f59e0b", border: "rgba(245, 158, 11, 0.25)" };
+      return { bg: "var(--status-caution-bg)", text: "var(--status-caution-text)", border: "var(--status-caution-border)" };
     }
-    return { bg: "rgba(244, 63, 94, 0.12)", text: "#f43f5e", border: "rgba(244, 63, 94, 0.25)" };
+    return { bg: "var(--status-critical-bg)", text: "var(--status-critical-text)", border: "var(--status-critical-border)" };
   };
 
   const badge = getBadgeStyle();
@@ -124,7 +124,7 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", marginBottom: "4px" }}>
               <span style={{ color: "var(--text-secondary)" }}>Hallucination Risk (Low is better)</span>
-              <span style={{ fontWeight: 600, color: metrics.hallucination_risk < 10 ? "#10b981" : "#f59e0b" }}>
+              <span style={{ fontWeight: 600, color: metrics.hallucination_risk < 10 ? "var(--status-good-text)" : "var(--status-caution-text)" }}>
                 {metrics.hallucination_risk}%
               </span>
             </div>
@@ -132,7 +132,7 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
               <motion.div
                 style={{
                   height: "100%",
-                  background: metrics.hallucination_risk < 10 ? "#10b981" : "#f59e0b",
+                  background: metrics.hallucination_risk < 10 ? "var(--status-good-text)" : "var(--status-caution-text)",
                   borderRadius: "9999px",
                 }}
                 initial={{ width: 0 }}
@@ -150,7 +150,7 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
             </div>
             <div style={{ height: "4px", width: "100%", background: "var(--glass-border-outer)", borderRadius: "9999px", overflow: "hidden" }}>
               <motion.div
-                style={{ height: "100%", background: "#06b6d4", borderRadius: "9999px" }}
+                style={{ height: "100%", background: "var(--accent-cyan)", borderRadius: "9999px" }}
                 initial={{ width: 0 }}
                 animate={{ width: `${metrics.jurisdictional_relevance}%` }}
                 transition={{ duration: 0.8, delay: 0.4 }}

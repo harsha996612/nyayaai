@@ -146,16 +146,16 @@ export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
                   padding: "16px 20px",
                   cursor: "pointer",
                   borderColor: isRunning
-                    ? "var(--accent-cyan)"
+                    ? "var(--status-active-border)"
                     : isDone
-                    ? "rgba(16, 185, 129, 0.35)"
+                    ? "var(--status-done-border)"
                     : "var(--glass-border-outer)",
                   background: isRunning
-                    ? "rgba(6, 182, 212, 0.08)"
+                    ? "var(--status-active-bg)"
                     : isDone
-                    ? "rgba(16, 185, 129, 0.04)"
+                    ? "var(--status-done-bg)"
                     : "var(--glass-1)",
-                  boxShadow: isRunning ? "0 0 30px -5px rgba(6, 182, 212, 0.25)" : undefined,
+                  boxShadow: isRunning ? "0 0 24px -5px var(--accent-teal-glow)" : undefined,
                   transition: "all 0.25s ease",
                 }}
               >
@@ -168,9 +168,9 @@ export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
                         height: "36px",
                         borderRadius: "10px",
                         background: isRunning
-                          ? "rgba(6, 182, 212, 0.2)"
+                          ? "var(--status-active-bg)"
                           : isDone
-                          ? "rgba(16, 185, 129, 0.15)"
+                          ? "var(--status-done-bg)"
                           : "var(--glass-2)",
                         border: `1px solid ${
                           isRunning
@@ -244,9 +244,9 @@ export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
                         letterSpacing: "0.06em",
                         textTransform: "uppercase",
                         background: isRunning
-                          ? "rgba(6, 182, 212, 0.15)"
+                          ? "var(--status-active-bg)"
                           : isDone
-                          ? "rgba(16, 185, 129, 0.12)"
+                          ? "var(--status-done-bg)"
                           : "var(--glass-2)",
                         color: isRunning
                           ? "var(--accent-cyan)"
@@ -255,9 +255,9 @@ export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
                           : "var(--text-muted)",
                         border: `1px solid ${
                           isRunning
-                            ? "rgba(6, 182, 212, 0.3)"
+                            ? "var(--status-active-border)"
                             : isDone
-                            ? "rgba(16, 185, 129, 0.2)"
+                            ? "var(--status-done-border)"
                             : "var(--glass-border-outer)"
                         }`,
                       }}
@@ -320,7 +320,7 @@ export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
                       : isRunning
                       ? "var(--accent-cyan)"
                       : "var(--glass-border-outer)",
-                    boxShadow: isDone ? "0 0 6px rgba(16, 185, 129, 0.4)" : undefined,
+                    boxShadow: isDone ? "0 0 6px var(--status-done-border)" : undefined,
                     transition: "background 0.3s ease",
                   }}
                 />

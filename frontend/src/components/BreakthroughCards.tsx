@@ -19,8 +19,40 @@ interface BreakthroughCardsProps {
 export function BreakthroughCards({ breakthroughs }: BreakthroughCardsProps) {
   if (!breakthroughs || breakthroughs.length === 0) {
     return (
-      <div style={{ textAlign: "center", padding: "32px 16px", color: "var(--text-tertiary)" }}>
-        No specific procedural breakthroughs triggered for this general inquiry.
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "12px",
+          padding: "18px",
+          borderRadius: "12px",
+          background: "var(--liquid-glass-1)",
+          border: "1px solid var(--liquid-border)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "34px",
+            height: "34px",
+            flexShrink: 0,
+            borderRadius: "9px",
+            background: "var(--accent-teal-glow)",
+            color: "var(--accent-teal)",
+          }}
+        >
+          <Scale size={17} />
+        </div>
+        <div>
+          <p style={{ fontSize: "0.875rem", fontWeight: 650, color: "var(--text-primary)", marginBottom: "3px" }}>
+            No case-specific procedural issue identified
+          </p>
+          <p style={{ fontSize: "0.8125rem", lineHeight: 1.55, color: "var(--text-secondary)" }}>
+            Add relevant case facts or a document for a more focused review.
+          </p>
+        </div>
       </div>
     );
   }
@@ -29,24 +61,24 @@ export function BreakthroughCards({ breakthroughs }: BreakthroughCardsProps) {
     const l = level.toLowerCase();
     if (l === "critical") {
       return {
-        bg: "rgba(244, 63, 94, 0.14)",
-        text: "#f43f5e",
-        border: "rgba(244, 63, 94, 0.3)",
+        bg: "var(--status-critical-bg)",
+        text: "var(--status-critical-text)",
+        border: "var(--status-critical-border)",
         label: "CRITICAL BREAKTHROUGH",
       };
     }
     if (l === "high") {
       return {
-        bg: "rgba(245, 158, 11, 0.14)",
-        text: "#f59e0b",
-        border: "rgba(245, 158, 11, 0.3)",
+        bg: "var(--status-high-bg)",
+        text: "var(--status-high-text)",
+        border: "var(--status-high-border)",
         label: "HIGH STRATEGIC IMPACT",
       };
     }
     return {
-      bg: "rgba(6, 182, 212, 0.14)",
-      text: "#06b6d4",
-      border: "rgba(6, 182, 212, 0.3)",
+      bg: "var(--status-neutral-bg)",
+      text: "var(--status-neutral-text)",
+      border: "var(--status-neutral-border)",
       label: "PROCEDURAL ADVANTAGE",
     };
   };
