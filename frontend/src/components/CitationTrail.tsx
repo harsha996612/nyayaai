@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { BookOpen, Scale, AlertOctagon, ExternalLink, ChevronDown } from "lucide-react";
+import { BookOpen, Scale, ChevronDown } from "lucide-react";
 import { GlassPanel } from "./ui/GlassPanel";
 import type { CitedArticle } from "@/lib/api";
 
@@ -24,13 +24,18 @@ export function CitationTrail({ articles }: CitationTrailProps) {
           </span>
         </div>
         <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
-          {articles.length} Verified Sources Grounded
+          {articles.length} Retrieved Source Records
         </span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
         {articles.map((article, idx) => {
-          const isCase = article.article_number.startsWith("CASE_") || article.title.toLowerCase().includes("v.");
+          const isCase = article.source_type === "curated_graph_summary" || article.article_number.startsWith("CASE_") || article.title.toLowerCase().includes("v.");
+          const sourceLabel = isCase
+            ? "Curated graph record"
+            : article.source_type === "constitutional_provision"
+            ? "Constitution provision"
+            : "Curated statutory record";
           const isExpanded = expandedIndex === idx;
 
           return (
@@ -68,7 +73,7 @@ export function CitationTrail({ articles }: CitationTrailProps) {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span style={{ fontSize: "0.6875rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
-                        {isCase ? "Landmark Precedent" : "Constitutional Statute"}
+                        {sourceLabel}
                       </span>
                     </div>
                     <h5
@@ -99,7 +104,7 @@ export function CitationTrail({ articles }: CitationTrailProps) {
                       border: "1px solid rgba(20, 184, 166, 0.2)",
                     }}
                   >
-                    {Math.round(article.relevance_score * 100)}% Match
+                    Rank signal {Math.round(article.relevance_score * 100)}%
                   </span>
                   <ChevronDown
                     size={15}
@@ -124,12 +129,20 @@ export function CitationTrail({ articles }: CitationTrailProps) {
                   }}
                 >
                   <p>{article.text}</p>
+                  {article.retrieval_method && (
+                    <p style={{ marginTop: "8px", color: "var(--text-tertiary)" }}>
+                      Retrieval: {article.retrieval_method}. Ranking signals are query-relative and are not source verification.
+                    </p>
+                  )}
                 </div>
               )}
             </GlassPanel>
           );
         })}
       </div>
+      <p style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", lineHeight: 1.5 }}>
+        These are locally curated records. Check each citation against a current official primary source before relying on it.
+      </p>
     </div>
   );
 }

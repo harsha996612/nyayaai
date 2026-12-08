@@ -9,6 +9,7 @@ family law, cyber crimes, property offences, and procedural safeguards.
 
 import re
 from typing import List, Dict, Any, Optional
+from rag.query_terms import query_groups
 
 INDIAN_STATUTORY_DATABASE: List[Dict[str, Any]] = [
 
@@ -617,62 +618,52 @@ INDIAN_STATUTORY_DATABASE: List[Dict[str, Any]] = [
 
 
 def search_applicable_sections(query_text: str) -> List[Dict[str, Any]]:
-    """
-    Enhanced section search using: direct section mentions, keyword matching,
-    regex section-number detection, and domain classification.
-    Returns top 5 most relevant provisions.
-    """
-    query_lower = query_text.lower()
-    matched = []
-
-    # Pre-compile regex for section number detection
-    section_pattern = re.compile(r'\b(?:section|sec|art(?:icle)?)\s*\.?\s*(\d+[a-z]?(?:\(\d+\))?)\b', re.IGNORECASE)
-    mentioned_sections = {m.group(1).lower() for m in section_pattern.finditer(query_lower)}
+    """Return exact references and concept matches with enough evidence overlap."""
+    query_lower = query_text.casefold()
+    groups = query_groups(query_text)
+    section_pattern = re.compile(
+        r"\b(section|sec\.?|article|art\.?)\s*#?\s*(\d+[a-z]?(?:\(\d+[a-z]?\))?)\b",
+        re.IGNORECASE,
+    )
+    mentioned = [(kind.casefold().startswith(("article", "art")), number.casefold())
+                 for kind, number in section_pattern.findall(query_lower)]
+    matches: list[tuple[float, float, Dict[str, Any]]] = []
 
     for item in INDIAN_STATUTORY_DATABASE:
-        score = 0
-        bns_sec_lower = item["bns_section"].lower()
-        ipc_eq_lower = (item.get("ipc_equivalent") or "").lower()
+        bns_section = str(item.get("bns_section", ""))
+        ipc_equivalent = str(item.get("ipc_equivalent", ""))
+        is_constitution = str(item.get("act", "")).casefold().startswith("constitution")
+        explicit = False
+        for is_article, number in mentioned:
+            if is_article and not is_constitution:
+                continue
+            if not is_article and is_constitution:
+                continue
+            number_pattern = rf"(?<!\d){re.escape(number)}(?!\d)"
+            if re.search(number_pattern, bns_section.casefold()) or re.search(number_pattern, ipc_equivalent.casefold()):
+                explicit = True
+                break
+        if explicit:
+            matches.append((100.0, 1.0, item))
+            continue
 
-        # 1. Direct section number mention
-        if bns_sec_lower in query_lower:
-            score += 50
-        if ipc_eq_lower and ipc_eq_lower != "n/a" and ipc_eq_lower in query_lower:
-            score += 50
+        indexed_text = " ".join((
+            str(item.get("act", "")), bns_section, ipc_equivalent,
+            str(item.get("title", "")), str(item.get("domain", "")),
+            " ".join(str(value) for value in item.get("keywords", [])),
+            str(item.get("procedural_requirements", "")),
+        ))
+        indexed_terms = set(re.findall(r"[a-z0-9]+", indexed_text.casefold()))
+        hit_count = sum(bool(group & indexed_terms) for group in groups)
+        coverage = hit_count / len(groups) if groups else 0.0
+        if hit_count >= 3:
+            matches.append((float(hit_count), coverage, item))
 
-        # 2. Regex-detected section numbers match
-        for sec_num in mentioned_sections:
-            if sec_num in bns_sec_lower or sec_num in ipc_eq_lower:
-                score += 45
+    if not matches:
+        return []
 
-        # 3. Title keyword matching
-        title_words = [w for w in item["title"].lower().split() if len(w) > 3]
-        for tw in title_words:
-            if tw in query_lower:
-                score += 8
-
-        # 4. Domain keyword matching
-        domain_words = [w for w in item["domain"].lower().split("/") if len(w.strip()) > 3]
-        for dw in domain_words:
-            if dw.strip() in query_lower:
-                score += 6
-
-        # 5. Curated keyword matching (highest precision)
-        for kw in item.get("keywords", []):
-            if kw.lower() in query_lower:
-                score += 15
-
-        # 6. Code/shorthand match
-        code_lower = item.get("code", "").lower().replace("_", " ")
-        if code_lower in query_lower:
-            score += 20
-
-        if score > 0:
-            matched.append((score, item))
-
-    matched.sort(key=lambda x: x[0], reverse=True)
-    if matched:
-        return [m[1] for m in matched[:5]]
-
-    # Fallback: return most broadly applicable sections
-    return INDIAN_STATUTORY_DATABASE[:3]
+    strongest_coverage = max(coverage for _, coverage, _ in matches)
+    threshold = max(0.35, strongest_coverage * 0.55)
+    relevant = [row for row in matches if row[0] >= 100 or row[1] >= threshold]
+    relevant.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    return [item for _, _, item in relevant[:5]]

@@ -131,7 +131,7 @@ export async function exportLegalReportPDF(rec: FinalRecommendation): Promise<vo
   doc.setFontSize(8);
   doc.setTextColor(255, 255, 255);
   doc.text(
-    `TRUST SCORE: ${score}% (${(rec.trust_metrics?.confidence_level ?? "N/A").toUpperCase()})`,
+    `EVIDENCE SIGNAL: ${score}% (${(rec.trust_metrics?.confidence_level ?? "N/A").toUpperCase()})`,
     pageWidth - 37,
     46.5,
     { align: "center" }
@@ -320,7 +320,7 @@ export async function exportLegalReportPDF(rec: FinalRecommendation): Promise<vo
     y = drawSectionHeader(doc, "Trust & Confidence Metrics", y, pageWidth);
 
     const metrics = [
-      { label: "Overall Trust Score", value: `${rec.trust_metrics.overall_score}%`, color: COLORS.teal },
+      { label: "Evidence Signal", value: `${rec.trust_metrics.overall_score}%`, color: COLORS.teal },
       { label: "Source Grounding", value: `${rec.trust_metrics.source_grounding}%`, color: COLORS.emerald },
       { label: "Hallucination Risk", value: `${rec.trust_metrics.hallucination_risk}%`, color: COLORS.rose },
       { label: "Jurisdictional Relevance", value: `${rec.trust_metrics.jurisdictional_relevance}%`, color: COLORS.cyan },

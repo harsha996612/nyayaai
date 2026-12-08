@@ -1,14 +1,12 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import {
   Zap,
   ShieldAlert,
   AlertTriangle,
   Scale,
   Award,
-  ArrowRight,
   Gavel,
 } from "lucide-react";
 import { GlassPanel } from "./ui/GlassPanel";

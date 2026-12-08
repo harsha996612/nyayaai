@@ -1,37 +1,9 @@
-# ── Backend ────────────────────────────────────────────
-backend/__pycache__/
-backend/**/__pycache__/
-backend/**/*.pyc
-backend/**/*.pyo
-backend/.env
-backend/venv/
-backend/.venv/
-backend/*.egg-info/
-backend/dist/
-backend/.faiss_index/
-backend/*.log
-
-# ── Frontend ────────────────────────────────────────────
-frontend/.next/
-frontend/node_modules/
-frontend/.env.local
-frontend/.env*.local
-frontend/out/
-
-# ── Root env secrets ────────────────────────────────────
 .env
-.env.local
-.env.*.local
-
-# ── AI assistant instruction files (internal use only) ──
-frontend/AGENTS.md
-frontend/CLAUDE.md
-
-# ── OS / Editor junk ────────────────────────────────────
-.DS_Store
-Thumbs.db
-desktop.ini
-.idea/
-.vscode/
-*.suo
-*.user
+backend/.env
+backend/__pycache__/
+backend/**/*.pyc
+backend/data/constitution_of_india.json
+frontend/node_modules/
+frontend/.next/
+frontend/.turbo/
+frontend/tsconfig.tsbuildinfo

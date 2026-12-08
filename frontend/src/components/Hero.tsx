@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { ShieldCheck, GitCommit, ArrowRight, BookOpen } from "lucide-react";
+import { GitCommit, ArrowRight, BookOpen } from "lucide-react";
 
 interface HeroProps {
   onSelectSampleQuery: (query: string) => void;

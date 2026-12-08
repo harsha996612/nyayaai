@@ -7,6 +7,7 @@ class StageStatus(str, Enum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+    SKIPPED = "skipped"
 
 class UserPersona(str, Enum):
     ADVOCATE = "advocate"
@@ -19,6 +20,10 @@ class Citation(BaseModel):
     section_or_article: str = Field(default="Section/Article", description="Specific section or article number")
     text_snippet: str
     relevance_score: float
+    source_type: str = "curated_source"
+    retrieval_method: Optional[str] = None
+    sparse_score: Optional[float] = None
+    dense_score: Optional[float] = None
 
 class CaseBreakthrough(BaseModel):
     category: str = Field(description="Procedural Flaw | Evidentiary Gap | Constitutional Shield | Winning Precedent | Cross-Examination Angle")
@@ -42,6 +47,9 @@ class QueryIntakeOutput(BaseModel):
     identified_sections: List[str] = Field(default_factory=list, description="Sections like BNS 103, IPC 302, CrPC 437, Art 21")
     document_summary: Optional[str] = None
     has_visual_evidence: bool = False
+    scope_status: str = "uncertain"  # in_scope | out_of_scope | uncertain
+    scope_reason: str = ""
+    jurisdiction: str = "India"
 
 class PlanningInput(BaseModel):
     intake: QueryIntakeOutput
@@ -102,6 +110,7 @@ class ExplainabilityOutput(BaseModel):
 class TrustInput(BaseModel):
     reasoning: ReasoningOutput
     retrieval: RetrievalOutput
+    scope_status: str = "uncertain"
 
 class TrustOutput(BaseModel):
     overall_score: float
@@ -109,12 +118,20 @@ class TrustOutput(BaseModel):
     hallucination_risk: float
     jurisdictional_relevance: float
     confidence_level: str
+    citation_precision: float = 0.0
+    verified_citations: int = 0
+    unverified_citations: int = 0
+    citation_checks: List[Dict[str, Any]] = Field(default_factory=list)
+    evaluation_method: str = "rule_based_reference_check_v1"
+    score_note: str = "Heuristic evidence signal; not a calibrated probability of legal correctness."
 
 class DecisionInput(BaseModel):
     reasoning: ReasoningOutput
     trust: TrustOutput
     explainability: ExplainabilityOutput
     persona: UserPersona
+    scope_status: str = "uncertain"
+    scope_reason: str = ""
 
 class RecommendationOption(BaseModel):
     title: str
@@ -154,6 +171,8 @@ class FinalRecommendation(BaseModel):
     disclaimers: List[str]
     processing_time_ms: int
     timestamp: int
+    scope_status: str = "uncertain"
+    scope_reason: str = ""
 
 class PipelineState(BaseModel):
     query_id: str

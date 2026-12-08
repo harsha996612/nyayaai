@@ -12,7 +12,6 @@ import {
   Sparkles,
   Lock,
 } from "lucide-react";
-import { GlassPanel } from "./ui/GlassPanel";
 
 interface SettingsModalProps {
   isOpen: boolean;

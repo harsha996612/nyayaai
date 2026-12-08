@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowUp,
   Paperclip,
@@ -9,16 +9,13 @@ import {
   FileText,
   Sparkles,
   Scale,
-  ShieldCheck,
   Clock,
   CheckCircle2,
-  ChevronDown,
   X,
   Zap,
   BookOpen,
   Briefcase,
   User,
-  Gavel,
 } from "lucide-react";
 import { GlassPanel } from "./ui/GlassPanel";
 import { TrustGauge } from "./ui/TrustGauge";
@@ -80,10 +77,11 @@ export default function ChatInterface({
 
   useEffect(() => {
     if (initialQuery) {
-      setQueryInput(initialQuery);
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-      }
+      const frame = window.requestAnimationFrame(() => {
+        setQueryInput(initialQuery);
+        textareaRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(frame);
     }
   }, [initialQuery]);
 
@@ -615,7 +613,7 @@ function RecommendationResultView({ rec }: { rec: FinalRecommendation }) {
           </span>
           <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)", display: "flex", alignItems: "center", gap: "4px" }}>
             <Clock size={12} />
-            {rec.processing_time_ms}ms multi-agent run
+            {rec.processing_time_ms}ms staged pipeline run
           </span>
         </div>
 

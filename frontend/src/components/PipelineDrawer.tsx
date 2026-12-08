@@ -23,7 +23,7 @@ export default function PipelineDrawer({
 
   if (!isOpen) return null;
 
-  const doneCount = Object.values(stageUpdates).filter((s) => s.status === "done").length;
+  const doneCount = Object.values(stageUpdates).filter((s) => s.status === "done" || s.status === "skipped").length;
   const runningStage = Object.values(stageUpdates).find((s) => s.status === "running");
   const totalStages = 13;
 
@@ -106,10 +106,10 @@ export default function PipelineDrawer({
                 </div>
                 <div>
                   <h3 style={{ fontSize: "1.0625rem", fontWeight: 700, color: "var(--text-primary)" }}>
-                    13-Stage Agentic State Machine
+                    13-Stage Legal Research Pipeline
                   </h3>
                   <span style={{ fontSize: "0.6875rem", color: "var(--text-tertiary)" }}>
-                    Live multi-agent status &amp; inspectable payload traces
+                    Live stage status &amp; inspectable payload traces
                   </span>
                 </div>
               </div>
@@ -203,7 +203,7 @@ export default function PipelineDrawer({
               <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                 <Activity size={12} color="var(--text-muted)" />
                 <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-                  <strong style={{ color: "var(--text-primary)" }}>{doneCount}</strong>/{totalStages} Stages Done
+                  <strong style={{ color: "var(--text-primary)" }}>{doneCount}</strong>/{totalStages} Stages Processed
                 </span>
               </div>
 
@@ -237,7 +237,7 @@ export default function PipelineDrawer({
 
           {/* ─── Pipeline Stages ─── */}
           <div style={{ padding: "20px 24px" }}>
-            <AgentPipeline stageUpdates={stageUpdates} isLive={isLive} />
+            <AgentPipeline stageUpdates={stageUpdates} />
           </div>
         </motion.div>
       </div>

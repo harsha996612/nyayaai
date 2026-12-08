@@ -92,13 +92,36 @@ class LegalReasoningEngineStage(PipelineStage):
                 prosecution_strengths=data.get("prosecution_strengths", "Opposing party may contend prima facie statutory violations.")
             )
         except Exception:
+            source_citations = retrieval.retrieved_documents[:4]
+            if source_citations:
+                source_refs = [
+                    f"{citation.section_or_article or citation.source_id} ({citation.source_id})"
+                    for citation in source_citations
+                ]
+                rule_text = (
+                    "Local prototype sources available for review: "
+                    + ", ".join(source_refs)
+                    + ". The underlying primary text and its current status must be checked before relying on it."
+                )
+                application_text = (
+                    "The indexed material can support preliminary issue spotting, but the facts and procedural history "
+                    "are incomplete. Compare the cited source text with the user's documents and current primary law."
+                )
+                conclusion_text = (
+                    "The available sources are insufficient for a definitive legal conclusion. A qualified Indian-law "
+                    "practitioner should verify the applicable provisions and facts."
+                )
+            else:
+                rule_text = "No sufficiently relevant local source was retrieved for this query."
+                application_text = "Without a supporting source and complete facts, no legal rule should be inferred."
+                conclusion_text = "The prototype cannot provide a grounded conclusion from the available material."
             irac = IRACAnalysis(
-                issue=f"Whether statutory protections and judicial remedies apply to: {intake.normalized_query}",
-                rule=f"Governed by {', '.join([s['section'] for s in applicable_sections_formatted[:2]])} and landmark Supreme Court jurisprudence.",
-                application=f"Applying the principles of {intake.domain}, any state or private infringement must be strictly backed by valid law and conform to natural justice.",
-                conclusion=f"The individual holds strong actionable remedies under Indian law.",
-                defense_strategy=f"Issue a formal legal representation, highlight procedural non-compliance under BNSS/CrPC, and petition the High Court under Article 226 or Section 528 BNSS / 482 CrPC.",
-                prosecution_strengths=f"Opposing side may rely on formal statutory registration or disputed questions of fact requiring trial."
+                issue=f"What Indian-law rules may apply to: {intake.normalized_query}",
+                rule=rule_text,
+                application=application_text,
+                conclusion=conclusion_text,
+                defense_strategy="Have counsel compare the retrieved material with the current official statute, binding decisions, and case-specific facts.",
+                prosecution_strengths="Not assessed: no reliable model-generated adversarial analysis was available.",
             )
 
         return ReasoningOutput(

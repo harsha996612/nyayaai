@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Shield, AlertCircle, FileSpreadsheet } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { GlassPanel } from "./ui/GlassPanel";
 import type { StatutorySection } from "@/lib/api";
 

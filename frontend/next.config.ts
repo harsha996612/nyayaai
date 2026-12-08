@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Avoid selecting an unrelated package-lock.json from a parent Desktop folder.
+  turbopack: {
+    root: process.cwd(),
+  },
 };
 
 export default nextConfig;

@@ -13,6 +13,7 @@ from agents.orchestrator import orchestrator, PIPELINE_STAGES_METADATA
 from agents.human_feedback import feedback_manager
 from agents.vision_document_engine import vision_engine
 from models.schemas import FeedbackInput, DecisionOutput
+from rag.vector_store import get_vector_store
 
 app = FastAPI(
     title="NyayaAI Backend",
@@ -47,7 +48,9 @@ def root():
         "version": "2.1.0",
         "status": "operational",
         "features": [
-            "13-Stage Federated Multi-Agent Pipeline",
+            "13-Stage Legal Research Pipeline with Concurrent Retrieval Workers",
+            "Weighted BM25 and Dense-Vector Search over a Selective Local Corpus",
+            "Rule-Based Citation Reference Checks and Explicit Scope Handling",
             "Statutory Sections Discovery (BNS, IPC, BNSS, CrPC, BSA)",
             "Strategic Case Breakthroughs & Defense Angles Engine",
             "Multimodal Image & Document OCR Vision Engine",
@@ -60,6 +63,12 @@ def root():
 def health():
     gemini_key = bool(os.getenv("GEMINI_API_KEY"))
     groq_key = bool(os.getenv("GROQ_API_KEY"))
+    try:
+        retrieval = get_vector_store().describe()
+    except Exception:
+        retrieval = {"status": "unavailable"}
+    else:
+        retrieval = {"status": "ready", **retrieval}
     return {
         "status": "healthy",
         "providers": {
@@ -67,6 +76,8 @@ def health():
             "groq": groq_key,
         },
         "pipeline_stages_count": len(PIPELINE_STAGES_METADATA),
+        "retrieval": retrieval,
+        "scope_handling": "enabled",
     }
 
 @app.get("/api/pipeline")
@@ -94,11 +105,12 @@ async def query_stream(req: QueryRequest):
                     "event": event["event"],
                     "data": json.dumps(event["data"])
                 }
-        except Exception as e:
-            print(f"[Stream Error] {e}")
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("Streaming query failed")
             yield {
                 "event": "error",
-                "data": json.dumps({"error": str(e)})
+                "data": json.dumps({"error": "The legal research pipeline could not complete this query."})
             }
 
     return EventSourceResponse(event_generator())

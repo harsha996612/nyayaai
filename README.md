@@ -1,118 +1,63 @@
-# NyayaAI — Production-Grade AI Legal Assistant (Constitution of India)
+# NyayaAI
 
-A production-grade, full-stack **Federated Agentic AI Framework for Secure and Privacy-Preserving Intelligent Legal Assistance** for Indian law. Grounded strictly in the **Constitution of India** with an inspectable **13-stage multi-agent pipeline** and an **iOS-grade frosted glassmorphism interface**.
+NyayaAI is an educational Indian-law research prototype. It combines a staged query pipeline, sparse and dense retrieval, a small curated legal graph, IRAC-shaped analysis, deterministic citation checks, and a Next.js interface. It is not a production legal service or a substitute for advice from an enrolled advocate.
 
----
+## What is included
 
-## 🏛️ System Architecture
+- A 13-stage pipeline with typed Pydantic inputs and outputs.
+- Weighted BM25 and dense-vector fusion over the local corpus. If a cached Sentence Transformers model is unavailable, NyayaAI uses a deterministic offline hashing embedding and identifies it as a lexical embedding.
+- A local corpus of 35 curated statutory records and 10 supplementary constitutional provisions. A full Constitution JSON file is not included in this archive; the loader can read one placed at `backend/data/constitution_of_india.json`.
+- A small in-memory graph of selected constitutional articles, doctrines, and landmark cases. Its coverage is intentionally limited.
+- A scope gate that stops non-legal, foreign-jurisdiction, and unsupported-area queries before legal reasoning.
+- A rule-based audit that checks explicit article, section, and case references against retrieved records. Its evidence score is a heuristic, not a calibrated measure of legal correctness.
+- Parallel source-search and knowledge-graph lookup workers.
 
-```
-User Query / Legal Document
-          ↓
-[Stage 01] Legal Query Intake (Domain Classification & Entity Extraction)
-          ↓
-[Stage 02] Agent Orchestrator (Run State Machine & SSE Streaming)
-          ↓
-[Stage 03] Planning Agent (Sub-Task Decomposition)
-          ↓
-[Stage 04] Task Allocation Agent (Concurrency & Tool Assignment)
-          ↓
-[Stage 05] Retrieval Agent (Dense Hybrid Vector Search)
-          ↓
-[Stage 06] Dynamic Legal Knowledge Graph (Statutes ↔ Landmark Cases ↔ Overrulings ↔ Doctrines)
-          ↓
-[Stage 07] Foundation Model (Strict Context-Grounded LLM Call: Groq / Gemini / OpenAI)
-          ↓
-[Stage 08] Legal Reasoning Engine (IRAC: Issue → Rule → Application → Conclusion)
-          ↓
-[Stage 09] Explainability Engine (Audit Trail & Plain-Language Takeaway)
-          ↓
-[Stage 10] Trust Evaluation Module (Multi-Factor Scoring: Grounding, Hallucination, Jurisdictional Fit)
-          ↓
-[Stage 11] Decision Intelligence Module (Ranked Recommendation Options & Tradeoffs)
-          ↓
-[Stage 12] Human Feedback Module (Lawyer-in-the-Loop: Accept / Edit / Reject)
-          ↓
-[Stage 13] Final Legal Recommendation (Formatted Recommendation, Radial Trust Gauge & Citations)
-```
+## Run locally
 
----
+### Backend
 
-## ✨ Key Features
+Use Python 3.11 or later:
 
-1. **13 Inspectable Pipeline Modules** — Every stage is an isolated, typed class with Pydantic I/O contracts.
-2. **Constitution of India Grounding** — Direct indexing over Articles 1–395, Parts, Schedules, and Fundamental Rights.
-3. **Dynamic Legal Knowledge Graph** — In-memory NetworkX / Neo4j graph mapping citing precedents (e.g. *Kesavananda Bharati*, *Maneka Gandhi*, *Puttaswamy*) and flagging overruled judgments (e.g. *A.K. Gopalan*).
-4. **Structured IRAC Legal Reasoning** — Rigorous methodology: Issue formulation → Rule identification → Application to facts → Grounded conclusion.
-5. **Multi-Factor Trust Scoring** — Radial SVG confidence gauge measuring Source Grounding (%), Hallucination Risk (%), and Indian Statutory Fit (%).
-6. **Pluggable Foundation Models** — Pluggable provider interface supporting Google Gemini, Groq (Llama 3.3 70B), or local OpenAI-compatible endpoints.
-7. **Document Ingestion** — Drag-and-drop support for legal documents, petitions, FIRs, and contracts (PDF/Text).
-8. **Lawyer-in-the-Loop Validation** — Interactive feedback controls to Accept, Edit (with custom caveats), or Flag recommendations, feeding back into retrieval ranking.
-9. **iOS-Grade Glassmorphism UI** — Multi-depth frosted glass panels (`backdrop-filter`), inner edge highlights, Inter typography, adaptive light/dark theme, and Framer Motion micro-interactions. Zero generic SaaS templates or emoji UI.
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Frontend** | Next.js 16 (App Router, TypeScript), Framer Motion, Lucide Icons |
-| **Styling** | Vanilla CSS + Tailwind-ready Design Tokens (iOS-grade multi-depth glass) |
-| **Backend** | Python 3.11+, FastAPI, SSE Streaming (`sse-starlette`), Pydantic v2 |
-| **Multi-Agent Engine** | Stateful State Machine Orchestrator with Async Stage Streaming |
-| **Knowledge Graph** | NetworkX / Neo4j-compatible In-Memory Dynamic Legal Graph |
-| **Vector Search** | Hybrid FAISS / BM25 Constitution Semantic Retrieval |
-| **Foundation LLM** | Google Gemini (Gemini 2.5 Flash / 1.5 Pro), Groq (Llama 3.3 70B), or Local |
-
----
-
-## 🚀 Quick Start Guide
-
-### Prerequisites
-- Python 3.11+
-- Node.js 18+ and npm
-
-### 1. Backend Setup
-
-```bash
+```powershell
 cd backend
-
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Create .env and configure API keys (optional, built-in fallback available)
-# GEMINI_API_KEY=your_gemini_key
-# GROQ_API_KEY=your_groq_key
-
-# Run backend server
+python -m pip install -r requirements.txt
 python main.py
 ```
-Backend API will start on **http://localhost:8000** (Interactive Swagger docs at **http://localhost:8000/docs**).
 
-### 2. Frontend Setup
+The API listens on `http://localhost:8000`; interactive documentation is at `http://localhost:8000/docs`.
 
-```bash
+Optional settings can be copied from `backend/.env.example`. Without an LLM key, the system uses a cautious source-grounded fallback. To use a cached Sentence Transformers model, install `backend/requirements-embeddings.txt`, set `NYAYAAI_DENSE_BACKEND=sentence-transformers`, and set `NYAYAAI_EMBEDDING_MODEL` to its model name or local path. To allow the model to be downloaded at startup, explicitly set `NYAYAAI_ALLOW_MODEL_DOWNLOAD=1`. The default offline embedding is not semantic language-model retrieval.
+
+### Frontend
+
+```powershell
 cd frontend
-
-# Install Node dependencies
-npm install
-
-# Start Next.js development server
+npm ci
 npm run dev
 ```
-Frontend web application will start on **http://localhost:3000**.
 
----
+The UI listens on `http://localhost:3000` and calls the backend at `http://localhost:8000`. Set `NEXT_PUBLIC_API_URL` to use another backend address.
 
-## 🧪 Testing the 13-Stage Pipeline
+## Retrieval and scope diagnostic
 
-To run the full multi-agent pipeline via command line:
-```bash
-cd backend
-python test_pipeline_e2e.py
+From `backend`, run:
+
+```powershell
+python benchmark_retrieval.py
 ```
 
----
+The script compares BM25, dense-only, and weighted hybrid retrieval using Hit Rate@1/3/5, MRR@5, nDCG@5, and latency. It also records a small deterministic scope-routing diagnostic. The script writes `backend/data/benchmark_last_run.json`.
 
-## ⚖️ Legal Disclaimer
-NyayaAI is an AI-powered legal research and decision-support assistant designed for educational and informational purposes. It does not create an advocate-client relationship under the Advocates Act, 1961. Always consult an enrolled legal practitioner for formal legal advice.
+The archive did **not** include the previously mentioned 105-case benchmark. The diagnostic creates 105 templated queries from the 35 local statutory records, so its labels come from the same source records used to build the index. It is a reproducible implementation check, not a blinded, human-annotated benchmark and not evidence of legal answer accuracy. Use an independently reviewed dataset before making research-performance claims.
+
+## Important limitations
+
+- The source corpus is selective and may omit controlling, amended, repealed, or jurisdiction-specific law. Search result scores are query-relative ranking signals, not probabilities.
+- Citation checks compare extracted references with retrieved record metadata and text. They do not verify sources against official gazettes, India Code, or current court databases.
+- A high evidence score does not establish that an answer is legally correct. A low score or unverified reference should prompt primary-source and lawyer review.
+- The graph and statutory summaries are curated prototype data. Verify every rule and case status against current primary sources.
+- Do not upload confidential or personally identifying case material to an unreviewed deployment. The prototype has no authentication, tenant isolation, or production data-retention controls.
+
+## Legal disclaimer
+
+NyayaAI is intended for education and legal research prototyping. It does not create an advocate-client relationship or provide formal legal advice. Consult an enrolled legal practitioner for case-specific guidance.

@@ -9,13 +9,11 @@ import {
   Settings,
   Scale,
   GitBranch,
-  Share2,
   Trash2,
   PanelLeftClose,
   PanelLeft,
   Moon,
   Sun,
-  ShieldCheck,
 } from "lucide-react";
 
 export interface ChatSession {

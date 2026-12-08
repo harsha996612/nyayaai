@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { ShieldCheck, AlertTriangle, Scale } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { TrustMetrics } from "@/lib/api";
 
 interface TrustGaugeProps {
@@ -42,7 +42,7 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <ShieldCheck size={18} color="var(--accent-teal)" />
           <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text-primary)" }}>
-            Trust &amp; Verification Score
+            Evidence Verification Signal
           </span>
         </div>
         <span
@@ -61,6 +61,10 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
           {metrics.confidence_level} CONFIDENCE
         </span>
       </div>
+
+      <p style={{ margin: "-8px 0 0", fontSize: "0.75rem", color: "var(--text-tertiary)", lineHeight: 1.5 }}>
+        Rule-based heuristic from source overlap and citation-reference checks; it is not a probability of legal correctness.
+      </p>
 
       {/* Radial Meter + Factor Breakdowns */}
       <div style={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: "20px", alignItems: "center" }}>
@@ -154,6 +158,13 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
             </div>
           </div>
         </div>
+      </div>
+
+      <div style={{ padding: "10px 12px", borderRadius: "10px", background: "var(--glass-1)", border: "1px solid var(--glass-border-outer)", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+        <strong style={{ color: "var(--text-primary)" }}>Citation checks: </strong>
+        {metrics.verified_citations ?? 0} verified / {metrics.unverified_citations ?? 0} unverified
+        {metrics.evaluation_method && <span style={{ color: "var(--text-tertiary)" }}> · {metrics.evaluation_method}</span>}
+        {metrics.score_note && <div style={{ marginTop: "5px", color: "var(--text-tertiary)" }}>{metrics.score_note}</div>}
       </div>
     </div>
   );

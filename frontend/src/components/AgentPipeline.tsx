@@ -36,26 +36,25 @@ export const PIPELINE_STAGES: StageDefinition[] = [
   { id: "orchestrator", number: 2, name: "Agent Orchestrator", category: "Intake & Routing", icon: Cpu, defaultDesc: "Top-level controller managing run state machine" },
   { id: "planning", number: 3, name: "Planning Agent", category: "Intake & Routing", icon: ListTodo, defaultDesc: "Decomposes query into statute and case-law sub-tasks" },
   { id: "task_allocation", number: 4, name: "Task Allocation Agent", category: "Intake & Routing", icon: Network, defaultDesc: "Assigns tools and manages concurrency batches" },
-  { id: "retrieval", number: 5, name: "Retrieval Agent", category: "Retrieval & Graph", icon: Search, defaultDesc: "Hybrid search over Constitution chunks & vectors" },
+  { id: "retrieval", number: 5, name: "Retrieval Agent", category: "Retrieval & Graph", icon: Search, defaultDesc: "Weighted BM25 and dense-vector fusion over the local legal corpus" },
   { id: "knowledge_graph", number: 6, name: "Dynamic Knowledge Graph", category: "Retrieval & Graph", icon: Share2, defaultDesc: "Traverses precedent citations, overrulings, and doctrines" },
   { id: "foundation_model", number: 7, name: "Foundation Model", category: "Retrieval & Graph", icon: Sparkles, defaultDesc: "LLM inference grounded strictly on retrieved context" },
   { id: "reasoning", number: 8, name: "Legal Reasoning Engine", category: "Reasoning & Trust", icon: Scale, defaultDesc: "Executes structured IRAC legal analysis" },
   { id: "explainability", number: 9, name: "Explainability Engine", category: "Reasoning & Trust", icon: FileCheck2, defaultDesc: "Generates plain-language summary and citation trail" },
-  { id: "trust", number: 10, name: "Trust Evaluation Module", category: "Reasoning & Trust", icon: ShieldAlert, defaultDesc: "Calculates multi-factor confidence and hallucination score" },
+  { id: "trust", number: 10, name: "Evidence Evaluation", category: "Reasoning & Trust", icon: ShieldAlert, defaultDesc: "Checks explicit citation references against retrieved source records" },
   { id: "decision", number: 11, name: "Decision Intelligence", category: "Synthesis & Delivery", icon: SlidersHorizontal, defaultDesc: "Synthesizes ranked recommendation options with tradeoffs" },
   { id: "human_feedback", number: 12, name: "Human Feedback Module", category: "Synthesis & Delivery", icon: UserCheck, defaultDesc: "Lawyer-in-the-loop review and continuous ranking feedback" },
-  { id: "final", number: 13, name: "Final Legal Recommendation", category: "Synthesis & Delivery", icon: CheckCircle2, defaultDesc: "Renders validated recommendation with citations and disclaimers" },
+  { id: "final", number: 13, name: "Final Legal Recommendation", category: "Synthesis & Delivery", icon: CheckCircle2, defaultDesc: "Returns the scoped analysis, evidence signal, and source records" },
 ];
 
 interface AgentPipelineProps {
   stageUpdates: Record<string, StageUpdate>;
-  isLive: boolean;
 }
 
-export default function AgentPipeline({ stageUpdates, isLive }: AgentPipelineProps) {
+export default function AgentPipeline({ stageUpdates }: AgentPipelineProps) {
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
 
-  const getStageStatus = (id: string): "pending" | "running" | "done" | "failed" => {
+  const getStageStatus = (id: string): "pending" | "running" | "done" | "failed" | "skipped" => {
     return stageUpdates[id]?.status || "pending";
   };
 
@@ -69,7 +68,7 @@ export default function AgentPipeline({ stageUpdates, isLive }: AgentPipelinePro
 
   // Calculate overall progress percentage
   const completedCount = PIPELINE_STAGES.filter(
-    (s) => getStageStatus(s.id) === "done"
+    (s) => ["done", "skipped"].includes(getStageStatus(s.id))
   ).length;
   const progressPercent = Math.round((completedCount / PIPELINE_STAGES.length) * 100);
 
@@ -86,11 +85,11 @@ export default function AgentPipeline({ stageUpdates, isLive }: AgentPipelinePro
       <div style={{ textAlign: "center", marginBottom: "48px" }}>
         <span className="label-eyebrow">Architecture &amp; State Machine</span>
         <h2 className="heading-title" style={{ marginTop: "8px", marginBottom: "12px" }}>
-          13-Stage Federated Agentic Pipeline
+          13-Stage Legal Research Pipeline
         </h2>
         <p style={{ color: "var(--text-tertiary)", fontSize: "0.9375rem", maxWidth: "600px", margin: "0 auto" }}>
-          Every query flows through 13 specialized, inspectable modules. Real-time state
-          is streamed live from the Python orchestrator.
+          Supported queries flow through 13 inspectable modules. Out-of-scope queries stop
+          after intake, and each stage update is streamed from the Python backend.
         </p>
 
         {/* Live Progress Bar Indicator */}
@@ -120,7 +119,7 @@ export default function AgentPipeline({ stageUpdates, isLive }: AgentPipelinePro
             />
           </div>
           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-secondary)", minWidth: "50px", textAlign: "right" }}>
-            {completedCount}/13 Done
+            {completedCount}/13 Processed
           </span>
         </div>
       </div>
@@ -136,7 +135,6 @@ export default function AgentPipeline({ stageUpdates, isLive }: AgentPipelinePro
 
           const isRunning = status === "running";
           const isDone = status === "done";
-          const isFailed = status === "failed";
 
           return (
             <React.Fragment key={stage.id}>

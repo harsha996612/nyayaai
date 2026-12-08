@@ -8,11 +8,16 @@ Discovers: Procedural Flaws, Evidentiary Gaps, Constitutional Shields,
            Winning Precedents, Cross-Examination Angles, Quashing Grounds
 """
 
-import asyncio
 import json
+import re
 from typing import List, Optional
 from models.schemas import CaseBreakthrough, QueryIntakeOutput, RetrievalOutput
 from rag.indian_statutes import search_applicable_sections
+
+
+ARTICLE_RE = re.compile(r"\b(?:article|art\.?)\s*#?\s*(\d+[a-z]?)\b", re.IGNORECASE)
+SECTION_RE = re.compile(r"\b(?:section|sec\.?)\s*#?\s*(\d+[a-z]?(?:\(\d+[a-z]?\))?)\b", re.IGNORECASE)
+CASE_RE = re.compile(r"\b[A-Z][A-Za-z.'&-]*(?:\s+[A-Z][A-Za-z.'&-]*){0,5}\s+v\.?\s+[A-Z][A-Za-z.'&-]*(?:\s+[A-Z][A-Za-z.'&-]*){0,5}(?:\s+\(\d{4}\))?")
 
 
 class CaseBreakthroughEngine:
@@ -25,118 +30,57 @@ class CaseBreakthroughEngine:
     # ─── Phase 1: Keyword-Pattern Breakthrough Rules ───
 
     def _keyword_breakthroughs(self, query_text: str) -> List[CaseBreakthrough]:
-        """Fast, deterministic breakthrough detection based on keyword patterns."""
-        q = query_text.lower()
+        """Create conditional issue-spotting prompts, never outcome guarantees."""
+        q = query_text.casefold()
         breakthroughs: List[CaseBreakthrough] = []
-
-        # 1. Arrest / Detention / Custody Procedural Flaws
-        if any(w in q for w in ["detain", "detention", "arrest", "police", "custody", "fir", "bail", "remand"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Procedural Flaw",
-                title="Non-Compliance with Mandatory Pre-Arrest Notice (BNSS Sec 35 / CrPC 41A)",
-                impact_level="Critical",
-                description="For any offence punishable with 7 years or less imprisonment, police arrest without issuing a formal Section 35(3) BNSS / 41A CrPC notice violates mandatory Supreme Court directives.",
-                statutory_basis="Section 35(3) BNSS / Section 41A CrPC & Article 21",
-                tactical_advantage="Entitles the accused to immediate interim bail under Satender Kumar Antil v. CBI (2022) and subjects the Investigating Officer to contempt proceedings under Arnesh Kumar v. State of Bihar."
-            ))
+        mentions_detention = any(word in q for word in ("detain", "detention", "arrest", "custody", "remand"))
+        mentions_production = any(word in q for word in ("magistrate", "produce", "production", "24 hour", "24-hour"))
+        if mentions_detention and mentions_production:
             breakthroughs.append(CaseBreakthrough(
                 category="Constitutional Shield",
-                title="Illegal Detention Past 24-Hour Mandate (Article 22(2) & BNSS 187)",
-                impact_level="Critical",
-                description="Failure to produce a detained individual before the nearest judicial magistrate within 24 hours of apprehension invalidates continued custody.",
-                statutory_basis="Article 22(2) Constitution of India & Section 187 BNSS",
-                tactical_advantage="File an immediate Writ of Habeas Corpus under Article 226 before the High Court or Article 32 before Supreme Court for instant release (Prabir Purkayastha v. State (NCT of Delhi) 2024)."
+                title="Check the Article 22 production timeline",
+                impact_level="Medium",
+                description=(
+                    "Article 22 addresses production of an arrested person before a magistrate within the constitutional "
+                    "time limit, subject to its terms and exceptions. The question alone does not establish an unlawful detention."
+                ),
+                statutory_basis="Article 22, Constitution of India",
+                tactical_advantage=(
+                    "Ask counsel to verify the exact time and legal basis of arrest, production records, any remand order, "
+                    "and whether a constitutional exception applies before considering a remedy."
+                ),
             ))
-
-        # 2. Cheating / Financial / Contractual Disputes
-        if any(w in q for w in ["cheating", "fraud", "contract", "money", "loan", "420", "318", "property", "agreement", "breach of trust", "misappropriation"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Procedural Flaw",
-                title="Civil Dispute Dressed Up as Criminal Offence (Bhajan Lal Quashing Ground)",
-                impact_level="High",
-                description="Mere breach of contractual terms or commercial disagreement does not constitute the criminal offense of cheating unless fraudulent intention existed at the inception.",
-                statutory_basis="Section 528 BNSS / Section 482 CrPC & Section 318 BNS",
-                tactical_advantage="File a Quashing Petition under Section 528 BNSS / Section 482 CrPC in the High Court relying on Mohammed Ibrahim v. State of Bihar and Hridaya Ranjan Prasad."
-            ))
-
-        # 3. Digital / Electronic Evidence Flaws
-        if any(w in q for w in ["whatsapp", "chat", "cctv", "email", "recording", "call record", "phone", "digital", "screenshot", "cdr", "electronic"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Evidentiary Gap",
-                title="Inadmissibility of Electronic Records Lacking Mandatory Sec 63 BSA / 65B IEA Certificate",
-                impact_level="Critical",
-                description="Any digital secondary evidence (screenshots, WhatsApp messages, call records) produced without a contemporaneous certificate signed by the device custodian is legally inadmissible.",
-                statutory_basis="Section 63 Bharatiya Sakshya Adhiniyam / Section 65B Indian Evidence Act",
-                tactical_advantage="Object at the stage of marking exhibits or file an objection under Section 63 BSA to exclude the prosecution's entire digital evidence trail (Arjun Panditrao Khotkar v. Kailash Gorantyal 2020)."
-            ))
-
-        # 4. Free Speech / Social Media / Expression
-        if any(w in q for w in ["speech", "post", "facebook", "twitter", "social media", "defamation", "article 19", "protest", "press", "journalist"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Constitutional Shield",
-                title="Protection of Legitimate Dissent & Online Expression under Article 19(1)(a)",
-                impact_level="High",
-                description="Speech can only be restricted under the narrow, exhaustive heads of Article 19(2). Criticism of government policy or public figures does not constitute criminal public disorder.",
-                statutory_basis="Article 19(1)(a) & Shreya Singhal v. Union of India (2015)",
-                tactical_advantage="Invoke the Proportionality Standard from Justice K.S. Puttaswamy (2017) to strike down arbitrary police summons or notices. If charged under Section 66A IT Act — that provision is void since 2015."
-            ))
-
-        # 5. Matrimonial / Domestic Violence / 498A
-        if any(w in q for w in ["498a", "85 bns", "domestic violence", "dowry", "matrimonial", "wife", "husband", "cruelty", "dv act"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Procedural Flaw",
-                title="Omnibus Allegations Against Relatives Without Specific Overt Acts (Section 528 BNSS)",
-                impact_level="High",
-                description="FIRs under 498A/85 BNS routinely arraign all relatives of husband without specific roles. Supreme Court has consistently quashed such omnibus allegations.",
-                statutory_basis="Section 528 BNSS / Section 482 CrPC & Preeti Gupta v. State of Jharkhand",
-                tactical_advantage="File an FIR Quashing Petition in the High Court citing Preeti Gupta, Geeta Mehrotra, and Arnesh Kumar. Seek mandatory verification before any arrest."
-            ))
-
-        # 6. NDPS / Drugs Recovery
-        if any(w in q for w in ["ndps", "drugs", "narcotic", "ganja", "cannabis", "heroin", "cocaine", "drug recovery", "section 50"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Procedural Flaw",
-                title="Mandatory Section 50 NDPS Violation — Right to be Searched Before Magistrate / Gazetted Officer",
-                impact_level="Critical",
-                description="Before conducting a personal search under NDPS Act, the accused must be informed of their right to be searched before the nearest Gazetted Officer or Magistrate. Failure to offer this right invalidates the entire recovery.",
-                statutory_basis="Section 50 NDPS Act & State of Punjab v. Baldev Singh (1999 SC 9-Judge Bench)",
-                tactical_advantage="If Section 50 notice was not given, move for discharge before framing of charges. The recovery itself is inadmissible — prosecution case collapses without the primary evidence."
-            ))
-
-        # 7. Bail Denial / Prolonged Custody
-        if any(w in q for w in ["bail denied", "bail refused", "bail rejection", "jail", "custody", "remand", "undertrial"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Constitutional Shield",
-                title="Bail is the Rule, Jail is the Exception — Right to Liberty Under Article 21",
-                impact_level="High",
-                description="Prolonged pre-trial incarceration without adequate reasoning violates Article 21. Courts must balance the right to liberty against the seriousness of the offence.",
-                statutory_basis="Article 21 & Manish Sisodia v. ED (2024) & Javed Gulam Nabi Shaikh v. State of Maharashtra (2024)",
-                tactical_advantage="File bail application citing: (1) no flight risk, (2) no tampering risk, (3) length of custody, (4) slow pace of trial. Supreme Court in 2024 has consistently granted bail where trial will take years."
-            ))
-
-        # 8. Privacy / Surveillance / Search & Seizure
-        if any(w in q for w in ["privacy", "surveillance", "phone tap", "spyware", "search seizure", "puttaswamy", "pegasus"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Constitutional Shield",
-                title="Illegal Surveillance or Unauthorized Phone Tapping Violates Article 21 & PUCL Safeguards",
-                impact_level="High",
-                description="Telephone interception is permissible only under Section 5(2) of the Telegraph Act with prior written approval of Home Secretary. Unauthorized tapping violates the right to privacy.",
-                statutory_basis="Article 21 & K.S. Puttaswamy v. UOI (2017) & PUCL v. Union of India (1997)",
-                tactical_advantage="File a writ petition under Article 226/32 demanding destruction of unlawfully obtained recordings and injunction against further surveillance."
-            ))
-
-        # 9. Confession / Custodial Statement
-        if any(w in q for w in ["confession", "statement to police", "custodial confession", "self-incrimination", "narco", "polygraph"]):
-            breakthroughs.append(CaseBreakthrough(
-                category="Evidentiary Gap",
-                title="Absolute Bar on Police Confession Under BSA Section 23 / IEA Section 25",
-                impact_level="Critical",
-                description="No confession made to a police officer shall be proved as against a person accused of any offence. This is an absolute rule with no exceptions.",
-                statutory_basis="Section 23(1) BSA / Section 25 IEA & Pulukuri Kottaya v. King Emperor",
-                tactical_advantage="Object to any attempt to read the accused's Section 161 BNSS / 161 CrPC statement as substantive evidence. Only material discovered pursuant to a disclosure can be used — not the statement itself."
-            ))
-
         return breakthroughs
+
+    @staticmethod
+    def _ground_breakthroughs(
+        breakthroughs: List[CaseBreakthrough], retrieval: RetrievalOutput
+    ) -> List[CaseBreakthrough]:
+        """Drop cards whose cited provisions or cases are absent from retrieved text."""
+        source_text = "\n".join(
+            f"{doc.source_id} {doc.title} {doc.act_name} {doc.section_or_article} {doc.text_snippet}"
+            for doc in retrieval.retrieved_documents
+        )
+        known_articles = {value.casefold() for value in ARTICLE_RE.findall(source_text)}
+        known_sections = {re.sub(r"[^a-z0-9]", "", value.casefold()) for value in SECTION_RE.findall(source_text)}
+        known_cases = {re.sub(r"[^a-z0-9]", "", value.casefold()) for value in CASE_RE.findall(source_text)}
+
+        grounded: List[CaseBreakthrough] = []
+        for item in breakthroughs:
+            card_text = " ".join((item.title, item.description, item.statutory_basis, item.tactical_advantage))
+            articles = [value.casefold() for value in ARTICLE_RE.findall(card_text)]
+            sections = [re.sub(r"[^a-z0-9]", "", value.casefold()) for value in SECTION_RE.findall(card_text)]
+            cases = [re.sub(r"[^a-z0-9]", "", value.casefold()) for value in CASE_RE.findall(card_text)]
+            if not articles and not sections and not cases:
+                continue
+            if any(value not in known_articles for value in articles):
+                continue
+            if any(value not in known_sections for value in sections):
+                continue
+            if any(value not in known_cases and value not in re.sub(r"[^a-z0-9]", "", source_text.casefold()) for value in cases):
+                continue
+            grounded.append(item)
+        return grounded
 
     # ─── Phase 2: AI-Powered Breakthrough Discovery ───
 
@@ -155,7 +99,7 @@ class CaseBreakthroughEngine:
 
             existing_titles = [b.title for b in existing_breakthroughs]
             sections_text = "\n".join([
-                f"- {s['section']} ({s['act']}): {s['title']}"
+                f"- {s.get('bns_section', '')} ({s.get('act', '')}): {s.get('title', '')}"
                 for s in search_applicable_sections(intake.normalized_query)[:4]
             ])
 
@@ -232,18 +176,7 @@ class CaseBreakthroughEngine:
         """
         breakthroughs = self._keyword_breakthroughs(intake.normalized_query)
 
-        # Fallback: if no patterns matched, provide a general Article 21 breakthrough
-        if not breakthroughs:
-            breakthroughs.append(CaseBreakthrough(
-                category="Winning Precedent",
-                title="Right to Fair Investigation and Non-Arbitrary Procedure",
-                impact_level="High",
-                description="Article 21 mandates that any investigation must be completely impartial, timely, and free from external influence. Any failure in this standard is actionable.",
-                statutory_basis="Article 21 & Babubhai v. State of Gujarat (2010)",
-                tactical_advantage="Seek transfer of investigation to an independent agency (CBI/CID) or judicial monitoring under Section 175(3) BNSS / Section 156(3) CrPC by filing a private complaint before the Magistrate."
-            ))
-
-        return breakthroughs
+        return self._ground_breakthroughs(breakthroughs, retrieval)
 
     async def analyze_breakthroughs_async(
         self, intake: QueryIntakeOutput, retrieval: RetrievalOutput
@@ -255,21 +188,11 @@ class CaseBreakthroughEngine:
         # Phase 1: synchronous keywords (instant)
         breakthroughs = self._keyword_breakthroughs(intake.normalized_query)
 
-        if not breakthroughs:
-            breakthroughs.append(CaseBreakthrough(
-                category="Winning Precedent",
-                title="Right to Fair Investigation and Non-Arbitrary Procedure",
-                impact_level="High",
-                description="Article 21 mandates that any investigation must be completely impartial, timely, and free from external influence.",
-                statutory_basis="Article 21 & Babubhai v. State of Gujarat (2010)",
-                tactical_advantage="Seek transfer of investigation to an independent agency or judicial monitoring under Section 175(3) BNSS."
-            ))
-
         # Phase 2: AI enrichment (async, adds case-specific breakthroughs)
         ai_breakthroughs = await self._ai_enrich_breakthroughs(intake, retrieval, breakthroughs)
         breakthroughs.extend(ai_breakthroughs)
 
-        return breakthroughs
+        return self._ground_breakthroughs(breakthroughs, retrieval)
 
 
 breakthrough_engine = CaseBreakthroughEngine()

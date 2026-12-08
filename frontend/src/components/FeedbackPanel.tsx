@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Edit3, X, Send, UserCheck, AlertCircle } from "lucide-react";
+import { Check, Edit3, X, Send, UserCheck } from "lucide-react";
 import { GlassPanel } from "./ui/GlassPanel";
 import { submitHumanFeedback } from "@/lib/api";
 

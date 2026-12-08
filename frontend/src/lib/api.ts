@@ -8,7 +8,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export interface StageUpdate {
   stage_id: string;
-  status: "pending" | "running" | "done" | "failed";
+  status: "pending" | "running" | "done" | "failed" | "skipped";
   message: string;
   output_preview?: string;
 }
@@ -18,6 +18,12 @@ export interface CitedArticle {
   title: string;
   text: string;
   relevance_score: number;
+  act_name?: string;
+  section_or_article?: string;
+  source_type?: string;
+  retrieval_method?: string;
+  sparse_score?: number;
+  dense_score?: number;
 }
 
 export interface StatutorySection {
@@ -44,6 +50,12 @@ export interface TrustMetrics {
   hallucination_risk: number;
   jurisdictional_relevance: number;
   confidence_level: "high" | "medium" | "low";
+  citation_precision?: number;
+  verified_citations?: number;
+  unverified_citations?: number;
+  citation_checks?: { reference: string; verified: boolean; supporting_source_ids: string[] }[];
+  evaluation_method?: string;
+  score_note?: string;
 }
 
 export interface ExplainabilityData {
@@ -67,6 +79,8 @@ export interface FinalRecommendation {
   disclaimers: string[];
   processing_time_ms: number;
   timestamp: number;
+  scope_status?: "in_scope" | "out_of_scope" | "uncertain" | string;
+  scope_reason?: string;
 }
 
 export interface PipelineStageMeta {

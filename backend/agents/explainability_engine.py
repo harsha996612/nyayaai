@@ -23,24 +23,23 @@ class ExplainabilityEngineStage(PipelineStage):
         analysis = input_data.reasoning.analysis
         docs = input_data.retrieval.retrieved_documents
         
-        # 1. Extract Key Cited Articles & Precedents
+        # 1. List the source records returned by retrieval.
         cited_sources = [d.title for d in docs]
         
         # 2. Step-by-step reasoning trace
         steps = [
             f"Step 1 (Issue Identification): Identified legal question as '{analysis.issue}'",
-            f"Step 2 (Rule Retrieval): Retrieved governing authorities: {', '.join([d.source_id for d in docs[:3]])}",
-            f"Step 3 (Judicial Standard): Evaluated precedent consistency and doctrine requirements (Golden Triangle / Proportionality)",
-            f"Step 4 (Application): Verified that the factual scenario fits within the protective scope of fundamental guarantees: '{analysis.application[:140]}...'",
-            f"Step 5 (Final Ratio): Derived grounded conclusion: '{analysis.conclusion[:120]}...'"
+            f"Step 2 (Rule Retrieval): Retrieved local source records: {', '.join([d.source_id for d in docs[:3]]) or 'none'}",
+            "Step 3 (Source limits): The local index is selective; current primary sources and case status were not independently checked.",
+            f"Step 4 (Application): The analysis considered the available query facts: '{analysis.application[:140]}...'",
+            f"Step 5 (Conclusion): Preliminary conclusion for human review: '{analysis.conclusion[:120]}...'"
         ]
 
-        # 3. Plain Language Summary
+        source_summary = ", ".join(d.source_id for d in docs[:2]) or "no sufficiently relevant local sources"
         plain_language = (
-            f"In simple terms: Under Indian law, your issue involves '{analysis.issue}'. "
-            f"The Constitution protects you through provisions such as {', '.join([d.source_id for d in docs[:2]])}. "
-            f"The Supreme Court requires that any governmental or administrative action must be fair, non-arbitrary, and procedurally sound. "
-            f"Therefore: {analysis.conclusion}"
+            f"This is a preliminary Indian-law research result for: '{analysis.issue}'. "
+            f"The pipeline found {source_summary}. Check those records against current official sources and the full facts. "
+            f"Conclusion for review: {analysis.conclusion}"
         )
 
         return ExplainabilityOutput(

@@ -31,12 +31,12 @@ PIPELINE_STAGES_METADATA = [
     {"id": "orchestrator", "name": "Agent Orchestrator", "desc": "Top-level controller managing pipeline execution"},
     {"id": "planning", "name": "Planning Agent", "desc": "Decomposes query into statute and case-law sub-tasks"},
     {"id": "task_allocation", "name": "Task Allocation Agent", "desc": "Assigns tools and manages concurrency batches"},
-    {"id": "retrieval", "name": "Retrieval Agent", "desc": "Hybrid search over Constitution chunks & vectors"},
+    {"id": "retrieval", "name": "Retrieval Agent", "desc": "Weighted BM25 and dense-vector fusion over the local legal corpus"},
     {"id": "knowledge_graph", "name": "Dynamic Legal Knowledge Graph", "desc": "Neo4j / NetworkX graph of precedents & doctrines"},
     {"id": "foundation_model", "name": "Foundation Model", "desc": "LLM inference grounded on retrieved context"},
     {"id": "reasoning", "name": "Legal Reasoning Engine", "desc": "Executes structured IRAC legal analysis"},
     {"id": "explainability", "name": "Explainability Engine", "desc": "Generates plain-language explanation and citation chain"},
-    {"id": "trust", "name": "Trust Evaluation Module", "desc": "Calculates multi-factor confidence and hallucination score"},
+    {"id": "trust", "name": "Evidence Evaluation", "desc": "Checks explicit references against retrieved records and reports a heuristic signal"},
     {"id": "decision", "name": "Decision Intelligence Module", "desc": "Synthesizes ranked recommendation options with tradeoffs"},
     {"id": "human_feedback", "name": "Human Feedback Module", "desc": "Lawyer-in-the-loop review and continuous ranking feedback"},
     {"id": "final", "name": "Final Legal Recommendation", "desc": "Formatted recommendation with citations, sections & breakthroughs"}
@@ -96,6 +96,63 @@ class AgentOrchestrator:
         async for evt in emit("intake", StageStatus.DONE, f"Domain: {state.intake.domain} ({user_persona.value.upper()} Mode)", f"Entities: {', '.join(state.intake.entities)}"):
             yield evt
 
+        if state.intake.scope_status == "out_of_scope":
+            skip_message = f"Skipped: {state.intake.scope_reason}"
+            for stage in PIPELINE_STAGES_METADATA:
+                if stage["id"] in {"intake", "final"}:
+                    continue
+                async for evt in emit(stage["id"], StageStatus.SKIPPED, skip_message, state.intake.scope_reason):
+                    yield evt
+
+            out_of_scope_result = FinalRecommendation(
+                query=query,
+                persona=user_persona.value,
+                domain=state.intake.domain,
+                summary=state.intake.scope_reason,
+                detailed_analysis=(
+                    "### Scope check\n"
+                    f"{state.intake.scope_reason}\n\n"
+                    "No legal analysis was generated because this query falls outside the prototype's indexed scope. "
+                    "Provide an Indian-law question from a supported area, or consult a qualified practitioner in the relevant jurisdiction."
+                ),
+                applicable_articles=[],
+                identified_sections=[],
+                breakthroughs=[],
+                explainability={
+                    "reasoning_steps": ["Scope check stopped the pipeline before retrieval or legal reasoning."],
+                    "key_articles_cited": [],
+                    "plain_language_summary": state.intake.scope_reason,
+                },
+                trust_metrics={
+                    "overall_score": 0.0,
+                    "source_grounding": 0.0,
+                    "hallucination_risk": 100.0,
+                    "jurisdictional_relevance": 0.0,
+                    "confidence_level": "low",
+                    "citation_precision": 0.0,
+                    "verified_citations": 0,
+                    "unverified_citations": 0,
+                    "citation_checks": [],
+                    "evaluation_method": "scope_gate_v1",
+                    "score_note": "No answer was generated because the query is outside supported scope.",
+                },
+                recommended_actions=[
+                    "Rephrase the question as an Indian-law issue in a supported area, or seek advice from a practitioner in the relevant jurisdiction."
+                ],
+                disclaimers=[
+                    "NyayaAI is an educational legal research prototype and does not provide formal legal advice.",
+                    "The local legal corpus is selective and incomplete.",
+                ],
+                processing_time_ms=int((time.time() - start_time) * 1000),
+                timestamp=int(time.time()),
+                scope_status=state.intake.scope_status,
+                scope_reason=state.intake.scope_reason,
+            )
+            async for evt in emit("final", StageStatus.DONE, "Scope result delivered; no legal advice was generated"):
+                yield evt
+            yield {"event": "result", "data": out_of_scope_result.model_dump()}
+            return
+
         # 2. Orchestrator Initialization
         async for evt in emit("orchestrator", StageStatus.RUNNING, "Initializing 13-stage state machine with section discovery..."):
             yield evt
@@ -152,14 +209,25 @@ class AgentOrchestrator:
         # 10. Trust Evaluation Module
         async for evt in emit("trust", StageStatus.RUNNING, "Evaluating source grounding, hallucination risk, and jurisdiction fit..."):
             yield evt
-        state.trust = await self.trust_stage.process(TrustInput(reasoning=state.reasoning, retrieval=state.retrieval))
-        async for evt in emit("trust", StageStatus.DONE, f"Trust Score: {state.trust.overall_score}% ({state.trust.confidence_level.upper()})", f"Grounding: {state.trust.source_grounding}% | Risk: {state.trust.hallucination_risk}%"):
+        state.trust = await self.trust_stage.process(TrustInput(
+            reasoning=state.reasoning,
+            retrieval=state.retrieval,
+            scope_status=state.intake.scope_status,
+        ))
+        async for evt in emit("trust", StageStatus.DONE, f"Evidence signal: {state.trust.overall_score}% ({state.trust.confidence_level.upper()})", f"Verified citations: {state.trust.verified_citations} | Unverified: {state.trust.unverified_citations} | Method: {state.trust.evaluation_method}"):
             yield evt
 
         # 11. Decision Intelligence Module
         async for evt in emit("decision", StageStatus.RUNNING, "Synthesizing primary recommendation and tradeoff options..."):
             yield evt
-        state.decision = await self.decision_stage.process(DecisionInput(reasoning=state.reasoning, trust=state.trust, explainability=state.explainability, persona=user_persona))
+        state.decision = await self.decision_stage.process(DecisionInput(
+            reasoning=state.reasoning,
+            trust=state.trust,
+            explainability=state.explainability,
+            persona=user_persona,
+            scope_status=state.intake.scope_status,
+            scope_reason=state.intake.scope_reason,
+        ))
         async for evt in emit("decision", StageStatus.DONE, "Decision intelligence synthesized", f"Options: {len(state.decision.alternatives)}"):
             yield evt
 
@@ -193,7 +261,13 @@ class AgentOrchestrator:
                     "article_number": d.source_id,
                     "title": d.title,
                     "text": d.text_snippet,
-                    "relevance_score": d.relevance_score
+                    "relevance_score": d.relevance_score,
+                    "act_name": d.act_name,
+                    "section_or_article": d.section_or_article,
+                    "source_type": d.source_type,
+                    "retrieval_method": d.retrieval_method,
+                    "sparse_score": d.sparse_score,
+                    "dense_score": d.dense_score,
                 }
                 for d in state.retrieval.retrieved_documents
             ],
@@ -229,7 +303,13 @@ class AgentOrchestrator:
                 "source_grounding": state.trust.source_grounding,
                 "hallucination_risk": state.trust.hallucination_risk,
                 "jurisdictional_relevance": state.trust.jurisdictional_relevance,
-                "confidence_level": state.trust.confidence_level
+                "confidence_level": state.trust.confidence_level,
+                "citation_precision": state.trust.citation_precision,
+                "verified_citations": state.trust.verified_citations,
+                "unverified_citations": state.trust.unverified_citations,
+                "citation_checks": state.trust.citation_checks,
+                "evaluation_method": state.trust.evaluation_method,
+                "score_note": state.trust.score_note,
             },
             recommended_actions=[
                 f"{opt.title}: {opt.description} (Risk: {opt.risk_level})"
@@ -237,7 +317,9 @@ class AgentOrchestrator:
             ],
             disclaimers=state.decision.disclaimers,
             processing_time_ms=total_time_ms,
-            timestamp=int(time.time())
+            timestamp=int(time.time()),
+            scope_status=state.intake.scope_status,
+            scope_reason=state.intake.scope_reason,
         )
         state.final_output = final_rec
 

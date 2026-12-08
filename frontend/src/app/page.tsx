@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import Sidebar, { ChatSession } from "@/components/Sidebar";
 import ChatInterface from "@/components/ChatInterface";
 import SettingsModal from "@/components/SettingsModal";
@@ -10,9 +10,7 @@ import {
   Scale,
   GitBranch,
   Sliders,
-  Sparkles,
   PanelLeft,
-  Share2,
 } from "lucide-react";
 
 export default function Home() {
@@ -94,7 +92,7 @@ export default function Home() {
   };
 
   // Count active/done stages
-  const doneCount = Object.values(stageUpdates).filter((s) => s.status === "done").length;
+  const doneCount = Object.values(stageUpdates).filter((s) => s.status === "done" || s.status === "skipped").length;
 
   return (
     <div style={{ display: "flex", width: "100vw", height: "100vh", overflow: "hidden", position: "relative" }}>
@@ -180,7 +178,7 @@ export default function Home() {
               <Scale size={14} color="var(--accent-teal)" />
               <span>NyayaAI 2.0</span>
               <span style={{ fontSize: "0.6875rem", color: "var(--text-muted)", fontWeight: 400 }}>
-                • Constitution of India
+                • Indian law · selective corpus
               </span>
             </div>
           </div>

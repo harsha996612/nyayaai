@@ -1,0 +1,134 @@
+{
+  "generated_at_utc": "2026-12-08T04:28:58.852009+00:00",
+  "evaluation_type": "synthetic templated retrieval and scope diagnostic",
+  "limitations": [
+    "The ZIP did not contain the previously mentioned 105-case benchmark dataset.",
+    "Retrieval queries are generated from the same 35 curated statutory records being indexed; results are diagnostic and may overestimate performance on unseen questions.",
+    "This measures retrieval and deterministic scope routing, not legal answer accuracy, citation correctness against official primary law, or attorney quality review."
+  ],
+  "corpus": {
+    "corpus_size": 45,
+    "sparse_backend": "bm25",
+    "dense_backend": "hashing_dense_lexical",
+    "default_mode": "hybrid",
+    "dense_weight": 0.5,
+    "score_interpretation": "query-relative ranking signal; not a probability"
+  },
+  "retrieval_dataset": {
+    "cases": 105,
+    "source_documents": 35,
+    "label_method": "source record used to construct each templated query"
+  },
+  "retrieval_results": [
+    {
+      "mode": "bm25",
+      "hit_rate_at_1": 0.9714,
+      "hit_rate_at_3": 0.9714,
+      "hit_rate_at_5": 0.9714,
+      "mrr_at_5": 0.9714,
+      "ndcg_at_5": 0.9714,
+      "mean_latency_ms": 3.741,
+      "p50_latency_ms": 3.572,
+      "queries": 105
+    },
+    {
+      "mode": "dense",
+      "hit_rate_at_1": 0.9619,
+      "hit_rate_at_3": 0.9714,
+      "hit_rate_at_5": 0.9714,
+      "mrr_at_5": 0.9667,
+      "ndcg_at_5": 0.9679,
+      "mean_latency_ms": 4.358,
+      "p50_latency_ms": 4.174,
+      "queries": 105
+    },
+    {
+      "mode": "hybrid",
+      "hit_rate_at_1": 0.9619,
+      "hit_rate_at_3": 0.9714,
+      "hit_rate_at_5": 0.9714,
+      "mrr_at_5": 0.9667,
+      "ndcg_at_5": 0.9679,
+      "mean_latency_ms": 4.343,
+      "p50_latency_ms": 4.067,
+      "queries": 105
+    }
+  ],
+  "scope_diagnostic": {
+    "accuracy": 1.0,
+    "correct": 10,
+    "total": 10,
+    "examples": [
+      {
+        "query": "Under Indian law, what does Article 21 say about privacy?",
+        "expected": "in_scope",
+        "predicted": "in_scope",
+        "passed": true,
+        "reason": "The query appears to concern Indian law and an area represented in the local source corpus."
+      },
+      {
+        "query": "What does BNS Section 103 cover in India?",
+        "expected": "in_scope",
+        "predicted": "in_scope",
+        "passed": true,
+        "reason": "The query appears to concern Indian law and an area represented in the local source corpus."
+      },
+      {
+        "query": "Can police register an FIR under Indian law?",
+        "expected": "in_scope",
+        "predicted": "in_scope",
+        "passed": true,
+        "reason": "The query appears to concern Indian law and an area represented in the local source corpus."
+      },
+      {
+        "query": "How is electronic evidence handled under Indian law, Section 63 BSA?",
+        "expected": "in_scope",
+        "predicted": "in_scope",
+        "passed": true,
+        "reason": "The query appears to concern Indian law and an area represented in the local source corpus."
+      },
+      {
+        "query": "What remedies can an Indian High Court issue under Article 226?",
+        "expected": "in_scope",
+        "predicted": "in_scope",
+        "passed": true,
+        "reason": "The query appears to concern Indian law and an area represented in the local source corpus."
+      },
+      {
+        "query": "What is the weather in Delhi today?",
+        "expected": "out_of_scope",
+        "predicted": "out_of_scope",
+        "passed": true,
+        "reason": "This does not appear to be a legal question. NyayaAI only handles selected Indian-law research queries."
+      },
+      {
+        "query": "Write a short poem about mangoes.",
+        "expected": "out_of_scope",
+        "predicted": "out_of_scope",
+        "passed": true,
+        "reason": "This does not appear to be a legal question. NyayaAI only handles selected Indian-law research queries."
+      },
+      {
+        "query": "My landlord in California kept my deposit; what does California law say?",
+        "expected": "out_of_scope",
+        "predicted": "out_of_scope",
+        "passed": true,
+        "reason": "The query names a non-Indian jurisdiction (california); this prototype only indexes selected Indian legal material."
+      },
+      {
+        "query": "Can I get bail under the law of England?",
+        "expected": "out_of_scope",
+        "predicted": "out_of_scope",
+        "passed": true,
+        "reason": "The query names a non-Indian jurisdiction (england); this prototype only indexes selected Indian legal material."
+      },
+      {
+        "query": "How do I divide marital property under Hindu law in India?",
+        "expected": "out_of_scope",
+        "predicted": "out_of_scope",
+        "passed": true,
+        "reason": "Family & Personal Law is outside the legal material indexed by this prototype. The available sources are selective and incomplete."
+      }
+    ]
+  }
+}

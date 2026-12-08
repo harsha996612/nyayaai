@@ -24,7 +24,7 @@ class TaskAllocationAgentStage(PipelineStage):
 
         for task in input_data.plan.sub_tasks:
             if task.task_type == "retrieve_statute":
-                allocations[task.task_id] = "FAISS_Vector_Store + Constitution_Parser"
+                allocations[task.task_id] = "Weighted_BM25_Dense_Retriever"
                 batch_1.append(task.task_id)
             elif task.task_type == "retrieve_case":
                 allocations[task.task_id] = "NetworkX_Legal_Knowledge_Graph"
