@@ -461,8 +461,8 @@ INDIAN_STATUTORY_DATABASE: List[Dict[str, Any]] = [
         "bailable": "Fundamental Right",
         "cognizable": "N/A",
         "punishment": "N/A",
-        "keywords": ["article 22", "detention", "arrest rights", "24 hours", "magistrate production", "habeas corpus", "grounds of arrest"],
-        "procedural_requirements": "Arrested person must be informed of grounds of arrest immediately and produced before the nearest magistrate within 24 hours.",
+        "keywords": ["article 22", "detention", "arrest rights", "24 hours", "magistrate production", "habeas corpus", "grounds of arrest", "lawyer", "legal practitioner", "right to consult", "right to be defended"],
+        "procedural_requirements": "Article 22(1) requires an arrested person to be informed as soon as may be of the grounds of arrest and protects the right to consult and be defended by a legal practitioner of their choice. Article 22(2) requires production before the nearest magistrate within 24 hours, excluding necessary journey time, and requires magistrate authority for detention beyond that period. Article 22(3) makes clauses (1) and (2) inapplicable to enemy aliens and persons arrested or detained under a preventive-detention law.",
         "strategic_breakthroughs": [
             "CRITICAL BREAKTHROUGH: Non-production before magistrate within 24 hours of detention renders continued custody illegal and entitles petitioner to immediate release via Writ of Habeas Corpus under Article 226/32 (Prabir Purkayastha v. State (NCT of Delhi) 2024 / Pankaj Bansal v. UOI)."
         ]

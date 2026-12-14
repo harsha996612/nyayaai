@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-08T04:28:58.852009+00:00",
+  "generated_at_utc": "2026-12-14T10:49:49.636883+00:00",
   "evaluation_type": "synthetic templated retrieval and scope diagnostic",
   "limitations": [
     "The ZIP did not contain the previously mentioned 105-case benchmark dataset.",
@@ -22,35 +22,35 @@
   "retrieval_results": [
     {
       "mode": "bm25",
-      "hit_rate_at_1": 0.9714,
+      "hit_rate_at_1": 0.8667,
       "hit_rate_at_3": 0.9714,
       "hit_rate_at_5": 0.9714,
-      "mrr_at_5": 0.9714,
-      "ndcg_at_5": 0.9714,
-      "mean_latency_ms": 3.741,
-      "p50_latency_ms": 3.572,
+      "mrr_at_5": 0.919,
+      "ndcg_at_5": 0.9328,
+      "mean_latency_ms": 2.051,
+      "p50_latency_ms": 1.998,
       "queries": 105
     },
     {
       "mode": "dense",
-      "hit_rate_at_1": 0.9619,
+      "hit_rate_at_1": 0.9238,
       "hit_rate_at_3": 0.9714,
       "hit_rate_at_5": 0.9714,
-      "mrr_at_5": 0.9667,
-      "ndcg_at_5": 0.9679,
-      "mean_latency_ms": 4.358,
-      "p50_latency_ms": 4.174,
+      "mrr_at_5": 0.9476,
+      "ndcg_at_5": 0.9539,
+      "mean_latency_ms": 2.109,
+      "p50_latency_ms": 1.91,
       "queries": 105
     },
     {
       "mode": "hybrid",
-      "hit_rate_at_1": 0.9619,
+      "hit_rate_at_1": 0.8762,
       "hit_rate_at_3": 0.9714,
       "hit_rate_at_5": 0.9714,
-      "mrr_at_5": 0.9667,
-      "ndcg_at_5": 0.9679,
-      "mean_latency_ms": 4.343,
-      "p50_latency_ms": 4.067,
+      "mrr_at_5": 0.9238,
+      "ndcg_at_5": 0.9363,
+      "mean_latency_ms": 2.094,
+      "p50_latency_ms": 1.951,
       "queries": 105
     }
   ],

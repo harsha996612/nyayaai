@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NyayaAI — Federated Agentic Legal Framework | Constitution of India",
+  title: "NyayaAI — Indian Law Research Prototype",
   description:
-    "Production-grade 13-stage AI legal assistant grounded in the Constitution of India. Strict IRAC reasoning, citation trails, and privacy-preserving federated architecture.",
+    "An educational Indian-law research prototype with structured analysis and a selective local source corpus.",
   keywords: [
     "NyayaAI",
     "Indian Law AI",
     "Constitution of India",
-    "Multi-Agent AI",
-    "IRAC Legal Reasoning",
+    "Staged Pipeline",
+    "IRAC Analysis",
     "Legal Tech India",
-    "Federated AI",
-    "Trust Scoring",
+    "Legal Research Prototype",
   ],
   authors: [{ name: "NyayaAI Research Team" }],
 };

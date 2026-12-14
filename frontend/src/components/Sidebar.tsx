@@ -28,60 +28,25 @@ interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   activeChatId: string;
+  sessions: ChatSession[];
   onSelectChat: (session: ChatSession) => void;
+  onDeleteSession: (id: string) => void;
   onNewChat: () => void;
   onOpenSettings: () => void;
   onOpenPipelineDrawer: () => void;
 }
 
-const DEFAULT_SESSIONS: ChatSession[] = [
-  {
-    id: "session-1",
-    title: "Article 32 Writs & Remedies",
-    timestamp: "Just now",
-    category: "Today",
-    query: "What remedies are available under Article 32 for enforcement of Fundamental Rights?",
-  },
-  {
-    id: "session-2",
-    title: "Preventive Detention & Art 22",
-    timestamp: "2 hours ago",
-    category: "Today",
-    query: "Can police detain a citizen indefinitely without producing them before a magistrate?",
-  },
-  {
-    id: "session-3",
-    title: "Article 19(2) Speech Restrictions",
-    timestamp: "Yesterday",
-    category: "Previous 7 Days",
-    query: "What is the test of reasonableness for restrictions on free speech under Article 19(2)?",
-  },
-  {
-    id: "session-4",
-    title: "Privacy as Article 21 Right",
-    timestamp: "3 days ago",
-    category: "Previous 7 Days",
-    query: "Is the right to privacy protected as an intrinsic part of Article 21 under Puttaswamy?",
-  },
-  {
-    id: "session-5",
-    title: "Basic Structure & Article 368",
-    timestamp: "Last week",
-    category: "Constitutional Research",
-    query: "How does the Basic Structure doctrine limit Parliament's amending power under Article 368?",
-  },
-];
-
 export default function Sidebar({
   isOpen,
   onToggle,
   activeChatId,
+  sessions,
   onSelectChat,
+  onDeleteSession,
   onNewChat,
   onOpenSettings,
   onOpenPipelineDrawer,
 }: SidebarProps) {
-  const [sessions, setSessions] = useState<ChatSession[]>(DEFAULT_SESSIONS);
   const [searchQuery, setSearchQuery] = useState("");
   const [theme, setTheme] = useState<"dark" | "light">("light");
 
@@ -93,7 +58,7 @@ export default function Sidebar({
 
   const handleDeleteSession = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setSessions((prev) => prev.filter((s) => s.id !== id));
+    onDeleteSession(id);
   };
 
   const filteredSessions = sessions.filter((s) =>
@@ -101,7 +66,7 @@ export default function Sidebar({
     s.query.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const categories = ["Today", "Previous 7 Days", "Constitutional Research"] as const;
+  const categories = ["Today"] as const;
 
   if (!isOpen) {
     return (
@@ -308,7 +273,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      {/* ─── Grouped Chat History ─── */}
+      {/* ─── Recent Questions ─── */}
       <div
         style={{
           flex: 1,
@@ -319,7 +284,11 @@ export default function Sidebar({
           gap: "18px",
         }}
       >
-        {categories.map((cat) => {
+        {filteredSessions.length === 0 ? (
+          <p style={{ padding: "8px", color: "var(--text-tertiary)", fontSize: "0.78rem", lineHeight: 1.5 }}>
+            No saved questions yet. Select a recent question to reuse it.
+          </p>
+        ) : categories.map((cat) => {
           const catSessions = filteredSessions.filter((s) => s.category === cat);
           if (catSessions.length === 0) return null;
 

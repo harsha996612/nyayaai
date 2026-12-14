@@ -13,7 +13,7 @@ export function SectionsExplorer({ sections }: SectionsExplorerProps) {
   if (!sections || sections.length === 0) {
     return (
       <div style={{ textAlign: "center", padding: "32px 16px", color: "var(--text-tertiary)" }}>
-        No explicit penal sections matched. General constitutional provisions apply.
+        No curated penal provision matched this query.
       </div>
     );
   }
@@ -24,13 +24,17 @@ export function SectionsExplorer({ sections }: SectionsExplorerProps) {
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <BookOpen size={18} color="var(--accent-teal)" />
           <span style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--text-primary)" }}>
-            Applicable Statutory Sections &amp; Penal Codes
+            Keyword-Matched Local Statutory Records
           </span>
         </div>
         <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
           {sections.length} Provisions Mapped (BNS / IPC / BNSS / CrPC)
         </span>
       </div>
+
+      <p style={{ fontSize: "0.72rem", color: "var(--text-tertiary)", lineHeight: 1.5, margin: "-8px 0 0" }}>
+        These are curated prototype records, not authoritative current-law verification. Check the official text and amendments.
+      </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "12px" }}>
         {sections.map((sec, idx) => {

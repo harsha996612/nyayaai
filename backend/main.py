@@ -1,11 +1,13 @@
 import json
 import os
-from typing import Optional, Dict, Any, List
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+import logging
+from typing import Optional, List, Literal
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 from dotenv import load_dotenv
+import httpx
 
 load_dotenv()
 
@@ -14,31 +16,43 @@ from agents.human_feedback import feedback_manager
 from agents.vision_document_engine import vision_engine
 from models.schemas import FeedbackInput, DecisionOutput
 from rag.vector_store import get_vector_store
+from agents.vision_document_engine import VisionProcessingError
+from llm.provider import LLMProviderError
+
+logger = logging.getLogger(__name__)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 app = FastAPI(
     title="NyayaAI Backend",
-    description="Federated Agentic AI Framework for Secure and Privacy-Preserving Intelligent Legal Assistance",
+    description="Educational Indian-law research prototype using a selective local corpus and a configurable language model.",
     version="2.1.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "NYAYAAI_ALLOWED_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000",
+        ).split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 class QueryRequest(BaseModel):
-    query: str
-    persona: Optional[str] = "advocate" # advocate or citizen
-    image_data: Optional[List[str]] = None
-    document_attachments: Optional[List[str]] = None
+    query: str = Field(min_length=1, max_length=12000)
+    persona: Literal["advocate", "citizen"] = "advocate"
+    image_data: Optional[List[str]] = Field(default=None, max_length=4)
+    document_attachments: Optional[List[str]] = Field(default=None, max_length=4)
 
 class UserFeedbackRequest(BaseModel):
-    query: str
-    action: str # accept, edit, reject
-    correction: Optional[str] = None
+    query: str = Field(min_length=1, max_length=12000)
+    action: Literal["accept", "edit", "reject"]
+    correction: Optional[str] = Field(default=None, max_length=8000)
     original_recommendation: Optional[str] = None
 
 @app.get("/")
@@ -60,20 +74,58 @@ def root():
     }
 
 @app.get("/api/health")
-def health():
+async def health():
     gemini_key = bool(os.getenv("GEMINI_API_KEY"))
     groq_key = bool(os.getenv("GROQ_API_KEY"))
+    provider_type = os.getenv("LLM_PROVIDER", "gemini").lower()
+    openai_compatible = provider_type in {"openai", "ollama"} or bool(os.getenv("OPENAI_BASE_URL"))
     try:
         retrieval = get_vector_store().describe()
     except Exception:
         retrieval = {"status": "unavailable"}
     else:
         retrieval = {"status": "ready", **retrieval}
+    provider_configured = (
+        groq_key if provider_type == "groq"
+        else gemini_key if provider_type == "gemini"
+        else openai_compatible
+    )
+    provider_reachable = None
+    model_available = None
+    configured_model = None
+    if provider_type in {"openai", "ollama"} and provider_configured:
+        base_url = os.getenv("OPENAI_BASE_URL", "http://localhost:11434/v1").rstrip("/")
+        configured_model = os.getenv("OPENAI_MODEL_NAME", "llama3")
+        api_key = os.getenv("OPENAI_API_KEY", "dummy")
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key and api_key != "dummy" else {}
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(2.0, connect=1.0)
+            ) as client:
+                response = await client.get(f"{base_url}/models", headers=headers)
+                response.raise_for_status()
+                models = response.json().get("data", [])
+                provider_reachable = True
+                model_available = any(
+                    str(item.get("id", "")).casefold() == configured_model.casefold()
+                    for item in models
+                    if isinstance(item, dict)
+                )
+        except Exception:
+            provider_reachable = False
+
     return {
-        "status": "healthy",
+        "status": "healthy" if provider_configured and provider_reachable is not False else "degraded",
         "providers": {
+            "selected": provider_type,
             "gemini": gemini_key,
             "groq": groq_key,
+            "openai_compatible": openai_compatible,
+            "configured": provider_configured,
+            "connectivity_checked": provider_reachable is not None,
+            "reachable": provider_reachable,
+            "model_available": model_available,
+            "model": configured_model,
         },
         "pipeline_stages_count": len(PIPELINE_STAGES_METADATA),
         "retrieval": retrieval,
@@ -105,9 +157,14 @@ async def query_stream(req: QueryRequest):
                     "event": event["event"],
                     "data": json.dumps(event["data"])
                 }
+        except LLMProviderError as exc:
+            logger.warning("Configured model could not complete streaming query: %s", exc)
+            yield {
+                "event": "error",
+                "data": json.dumps({"error": str(exc)})
+            }
         except Exception:
-            import logging
-            logging.getLogger(__name__).exception("Streaming query failed")
+            logger.exception("Streaming query failed")
             yield {
                 "event": "error",
                 "data": json.dumps({"error": "The legal research pipeline could not complete this query."})
@@ -123,8 +180,12 @@ async def query_sync(req: QueryRequest):
     try:
         result = await orchestrator.execute(req.query, persona=req.persona or "advocate")
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except LLMProviderError as exc:
+        logger.warning("Configured model could not complete the query: %s", exc)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Synchronous legal query failed")
+        raise HTTPException(status_code=500, detail="The legal research pipeline could not complete this request.") from exc
 
 @app.post("/api/upload")
 async def upload_file(file: UploadFile = File(...)):
@@ -135,13 +196,24 @@ async def upload_file(file: UploadFile = File(...)):
     Uses PyMuPDF (fitz) for proper page-by-page PDF text extraction.
     """
     try:
-        content = await file.read()
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="Uploaded file must have a filename")
         filename = file.filename.lower()
+        extension = os.path.splitext(filename)[1]
+        allowed_images = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+        if extension not in {*allowed_images, ".pdf", ".txt", ".md"}:
+            raise HTTPException(status_code=415, detail="Supported uploads are PDF, TXT, MD, JPG, PNG, and WEBP")
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds the 10 MB limit")
+        if not content:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty")
         
         # Check if file is an image (FIR photo, court order scan, signature page)
-        image_extensions = [".jpg", ".jpeg", ".png", ".webp", ".bmp"]
-        if any(filename.endswith(ext) for ext in image_extensions):
-            mime_type = file.content_type or "image/jpeg"
+        if extension in allowed_images:
+            mime_type = allowed_images[extension]
+            if file.content_type and file.content_type not in {mime_type, "application/octet-stream"}:
+                raise HTTPException(status_code=415, detail="Uploaded image extension and content type do not match")
             vision_result = await vision_engine.analyze_legal_image(content, mime_type=mime_type)
             return {
                 "filename": file.filename,
@@ -152,39 +224,54 @@ async def upload_file(file: UploadFile = File(...)):
             }
 
         # PDF: Use PyMuPDF for proper page-by-page layout-aware extraction
-        if filename.endswith(".pdf"):
+        if extension == ".pdf":
             try:
                 import fitz  # PyMuPDF
                 import io
                 doc = fitz.open(stream=io.BytesIO(content), filetype="pdf")
                 page_texts = []
-                for page_num in range(min(doc.page_count, 20)):  # Max 20 pages
+                extracted_page_count = min(doc.page_count, 20)
+                for page_num in range(extracted_page_count):
                     page = doc.load_page(page_num)
                     page_text = page.get_text("text")
                     if page_text.strip():
                         page_texts.append(f"[Page {page_num + 1}]\n{page_text.strip()}")
+                total_page_count = doc.page_count
                 doc.close()
                 extracted_text = "\n\n".join(page_texts)
-            except ImportError:
-                # Fallback if PyMuPDF not yet installed
-                extracted_text = content.decode("utf-8", errors="ignore")
-            except Exception as pdf_err:
-                print(f"[PDF Extraction] PyMuPDF error: {pdf_err}")
-                extracted_text = content.decode("utf-8", errors="ignore")
-        elif filename.endswith(".txt") or filename.endswith(".md"):
-            extracted_text = content.decode("utf-8", errors="ignore")
+            except ImportError as exc:
+                logger.exception("PyMuPDF is unavailable for PDF extraction")
+                raise HTTPException(status_code=503, detail="PDF text extraction is not installed on this server") from exc
+            except Exception as exc:
+                logger.info("Uploaded PDF could not be parsed", exc_info=exc)
+                raise HTTPException(status_code=422, detail="The uploaded PDF could not be read") from exc
+        elif extension in {".txt", ".md"}:
+            try:
+                extracted_text = content.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise HTTPException(status_code=422, detail="Text uploads must use UTF-8 encoding") from exc
         else:
-            extracted_text = content.decode("utf-8", errors="ignore")
+            raise HTTPException(status_code=415, detail="Unsupported upload type")
 
         cleaned = extracted_text.strip()[:8000]
         return {
             "filename": file.filename,
             "file_type": "document",
             "extracted_text": cleaned,
-            "char_count": len(cleaned)
+            "char_count": len(cleaned),
+            "truncated": (
+                len(extracted_text.strip()) > 8000
+                or (extension == ".pdf" and total_page_count > extracted_page_count)
+            ),
         }
+    except VisionProcessingError as exc:
+        logger.warning("Image analysis unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to process file: {str(e)}")
+        logger.exception("Uploaded file processing failed")
+        raise HTTPException(status_code=500, detail="Failed to process the uploaded file") from e
 
 @app.post("/api/feedback")
 async def handle_feedback(req: UserFeedbackRequest):
@@ -195,6 +282,7 @@ async def handle_feedback(req: UserFeedbackRequest):
         disclaimers=[]
     )
     result = await feedback_manager.process(FeedbackInput(
+        query=req.query,
         decision=dummy_decision,
         user_action=req.action,
         correction=req.correction
@@ -203,9 +291,11 @@ async def handle_feedback(req: UserFeedbackRequest):
         "status": "success",
         "action": req.action,
         "feedback_applied": result.feedback_applied,
-        "adjusted_recommendation": result.adjusted_recommendation
+        "adjusted_recommendation": result.adjusted_recommendation,
+        "persistence": "process_memory_only",
+        "updates_model": False,
     }
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("BACKEND_PORT", "8001")))

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import Sidebar, { ChatSession } from "@/components/Sidebar";
 import ChatInterface from "@/components/ChatInterface";
 import SettingsModal from "@/components/SettingsModal";
@@ -17,33 +17,43 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
-  const [activeChatId, setActiveChatId] = useState("session-1");
+  const [activeChatId, setActiveChatId] = useState(() => `session-${Date.now()}`);
   const [currentQuery, setCurrentQuery] = useState("");
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
 
   const [stageUpdates, setStageUpdates] = useState<Record<string, StageUpdate>>({});
   const [isPipelineLive, setIsPipelineLive] = useState(false);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
 
   // ─── localStorage Session Persistence ───
   const STORAGE_KEY = "nyayaai_sessions";
 
-  const loadPersistedSessions = (): ChatSession[] => {
-    if (typeof window === "undefined") return [];
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  };
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed: unknown = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          setSessions(parsed.filter((item): item is ChatSession =>
+            item && typeof item.id === "string" && typeof item.title === "string" && typeof item.query === "string"
+          ).slice(0, 50));
+        }
+      } catch {
+        setSessions([]);
+      }
+      setSessionsLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-  const persistSessions = (sessions: ChatSession[]) => {
-    if (typeof window === "undefined") return;
+  useEffect(() => {
+    if (!sessionsLoaded) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 50)));
     } catch {
-      // localStorage might be full
+      // Browser storage can be unavailable or full.
     }
-  };
+  }, [sessions, sessionsLoaded]);
 
   // Called when a new query is submitted from ChatInterface
   const handleNewSession = useCallback((query: string) => {
@@ -55,12 +65,7 @@ export default function Home() {
       category: "Today",
       query,
     };
-    // Notify sidebar — will be handled via prop if sidebar takes external sessions
-    // For now, also persist to localStorage
-    setCurrentQuery(query);
-    const existing = loadPersistedSessions();
-    const filtered = existing.filter((s) => s.id !== session.id);
-    persistSessions([session, ...filtered]);
+    setSessions((existing) => [session, ...existing.filter((s) => s.id !== session.id)].slice(0, 50));
   }, [activeChatId]);
 
   const handleStageUpdate = useCallback((update: StageUpdate) => {
@@ -91,6 +96,10 @@ export default function Home() {
     setStageUpdates({});
   };
 
+  const handleDeleteSession = (id: string) => {
+    setSessions((existing) => existing.filter((session) => session.id !== id));
+  };
+
   // Count active/done stages
   const doneCount = Object.values(stageUpdates).filter((s) => s.status === "done" || s.status === "skipped").length;
 
@@ -103,7 +112,9 @@ export default function Home() {
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
         activeChatId={activeChatId}
+        sessions={sessions}
         onSelectChat={handleSelectChat}
+        onDeleteSession={handleDeleteSession}
         onNewChat={handleNewChat}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenPipelineDrawer={() => setPipelineDrawerOpen(true)}
@@ -240,6 +251,7 @@ export default function Home() {
         {/* Conversational Chat Workspace Container */}
         <div style={{ flex: 1, overflowY: "auto", position: "relative" }}>
           <ChatInterface
+            key={activeChatId}
             sidebarOpen={sidebarOpen}
             initialQuery={currentQuery}
             onStageUpdate={handleStageUpdate}
@@ -251,10 +263,12 @@ export default function Home() {
       </main>
 
       {/* ─── 3. Settings Modal ─── */}
-      <SettingsModal
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
+      {settingsOpen && (
+        <SettingsModal
+          isOpen={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
 
       {/* ─── 4. 13-Stage Live Pipeline Drawer ─── */}
       <PipelineDrawer

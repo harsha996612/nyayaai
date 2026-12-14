@@ -291,6 +291,14 @@ class VectorStoreInterface:
         dense_raw = [sum(left * right for left, right in zip(vector, query_vector)) for vector in self.document_vectors]
         dense_scores = [max(0.0, min(1.0, score)) for score in dense_raw]
         groups = query_groups(query)
+        requested_references = {
+            re.sub(r"[^a-z0-9]", "", match.casefold())
+            for match in re.findall(
+                r"\b(?:article|art\.?|section|sec\.?)\s*#?\s*\d+[a-z]?(?:\(\d+[a-z]?\))?",
+                query,
+                re.IGNORECASE,
+            )
+        }
         doc_terms = [set(self.sparse_engine.doc_token_counts[index]) for index in range(len(self.corpus))]
         coverage_scores = [
             sum(bool(group & terms) for group in groups) / len(groups) if groups else 0.0
@@ -299,11 +307,18 @@ class VectorStoreInterface:
 
         ranked: list[tuple[float, int]] = []
         for index, (sparse_score, dense_score) in enumerate(zip(sparse_scores, dense_scores)):
-            # Keep dense retrieval from returning unrelated documents on a noisy
-            # lexical embedding, and require at least two independent concepts.
-            required_hits = min(3, len(groups))
-            minimum_coverage = max(0.3, required_hits / max(1, len(groups)))
-            if coverage_scores[index] < minimum_coverage:
+            # Long case descriptions naturally contain more terms, so keep the
+            # minimum number of matching concepts without requiring 30% of every
+            # word in the description to appear in a source.
+            required_hits = min(4 if len(groups) > 8 else 3, len(groups))
+            minimum_coverage = max(0.1, required_hits / max(1, len(groups)))
+            document_reference = re.sub(
+                r"[^a-z0-9]",
+                "",
+                str(self.corpus[index].get("section_or_article") or self.corpus[index].get("article_number") or "").casefold(),
+            )
+            exact_reference_match = document_reference in requested_references
+            if coverage_scores[index] < minimum_coverage and not exact_reference_match:
                 continue
             if active_mode in {"hybrid", "bm25"} and sparse_raw[index] <= 0:
                 continue
@@ -313,6 +328,10 @@ class VectorStoreInterface:
                 fused = dense_score
             else:
                 fused = (1.0 - weight) * sparse_score + weight * dense_score
+            if exact_reference_match:
+                fused += 0.25
+                if self.corpus[index].get("source_type") == "constitutional_provision":
+                    fused += 0.15
             ranked.append((fused, index))
 
         ranked.sort(key=lambda row: (row[0], coverage_scores[row[1]], sparse_scores[row[1]], dense_scores[row[1]]), reverse=True)

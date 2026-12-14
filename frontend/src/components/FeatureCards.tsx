@@ -7,39 +7,39 @@ import { GlassPanel } from "./ui/GlassPanel";
 const FEATURES = [
   {
     icon: BookOpen,
-    title: "Constitution of India Grounding",
+    title: "Selective Indian Law Corpus",
     description:
-      "Direct semantic and structural indexing of the Indian Constitution — Articles 1 to 395, Parts, Schedules, and Fundamental Rights guarantees.",
+      "Searches curated local statutory records and a small set of constitutional provisions. It does not contain the full Constitution or a comprehensive law library.",
   },
   {
     icon: GitBranch,
     title: "13-Stage Inspectable Pipeline",
     description:
-      "From Query Intake to IRAC Reasoning and Decision Intelligence — each stage is a typed, inspectable service with live SSE status streaming.",
+      "Shows the intake, retrieval, model, and analysis steps reported by the backend. Some planning and synthesis steps are deterministic modules, not independent AI agents.",
   },
   {
     icon: Share2,
-    title: "Dynamic Legal Knowledge Graph",
+    title: "Local Legal Knowledge Graph",
     description:
-      "Graph-based traversal mapping statutes to landmark Supreme Court precedents, citing histories, overruling flags, and constitutional doctrines.",
+      "A small in-memory graph links selected constitutional provisions, cases, and doctrines. Its relationships are curated and do not update dynamically.",
   },
   {
     icon: Scale,
     title: "Structured IRAC Legal Reasoning",
     description:
-      "Rigorous legal methodology: Issue formulation → Rule identification → Application to factual scenario → Definite legal conclusion.",
+      "Organizes the model response as Issue, Rule, Application, and Conclusion. The structure does not itself establish that the legal analysis is correct.",
   },
   {
     icon: Cpu,
     title: "Pluggable Foundation Models",
     description:
-      "Vendor-neutral architecture supporting Google Gemini, Groq (Llama 3.3 70B), or local OpenAI-compatible endpoints with strict grounding constraints.",
+      "Backend configuration supports Gemini, Groq, or OpenAI-compatible endpoints. Model availability depends on server configuration and connectivity.",
   },
   {
     icon: ShieldCheck,
-    title: "Multi-Factor Trust Evaluation",
+    title: "Heuristic Evidence Checks",
     description:
-      "Continuous confidence scoring measuring source grounding overlap, hallucination drift detection, and Indian statutory relevance.",
+      "Checks explicit legal references against retrieved records and calculates a source-overlap signal. It is not a calibrated measure of correctness or hallucination detection.",
   },
 ];
 
@@ -54,13 +54,12 @@ export default function FeatureCards() {
       }}
     >
       <div style={{ textAlign: "center", marginBottom: "48px" }}>
-        <span className="label-eyebrow">Pillars of Intelligence</span>
+        <span className="label-eyebrow">What the Prototype Does</span>
         <h2 className="heading-title" style={{ marginTop: "8px", marginBottom: "12px" }}>
           Engineered for Indian Jurisprudence
         </h2>
         <p style={{ color: "var(--text-tertiary)", fontSize: "0.9375rem", maxWidth: "600px", margin: "0 auto" }}>
-          Built from the ground up for strict legal fidelity, verifiable citations,
-          and transparent multi-agent orchestration.
+          A research prototype for exploring retrieval and structured legal analysis. Verify every source against current official law.
         </p>
       </div>
 

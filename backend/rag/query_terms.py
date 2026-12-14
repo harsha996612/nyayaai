@@ -12,11 +12,15 @@ STOPWORDS = {
     "is", "it", "its", "law", "legal", "may", "me", "my", "of", "on", "or", "our", "please", "should",
     "the", "their", "them", "then", "there", "these", "this", "those", "to", "under", "us", "was", "we",
     "without", "citizen", "citizens", "person", "persons",
+    "access", "being", "cite", "denied", "explain", "facts", "fictional",
+    "identify", "irac", "issues", "later", "only", "possible", "questioning",
+    "remain", "retrieved", "sources", "taken", "told", "unknown",
     "were", "what", "when", "where", "which", "who", "why", "will", "with", "would", "you", "your",
 }
 
 SYNONYM_GROUPS = (
     frozenset({"arrest", "arrests", "arrested", "arresting", "detain", "detains", "detained", "detention", "custody"}),
+    frozenset({"protect", "protects", "protected", "protecting", "protection"}),
     frozenset({"produce", "produces", "produced", "producing", "production"}),
     frozenset({"magistrate", "magistrates"}),
     frozenset({"indefinite", "indefinitely", "prolonged", "prolong", "extended", "incarceration"}),

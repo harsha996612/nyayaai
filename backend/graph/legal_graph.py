@@ -43,7 +43,7 @@ class SimpleGraphFallback:
 
 class LegalKnowledgeGraph:
     """
-    In-memory Dynamic Legal Knowledge Graph.
+    Small static in-memory Legal Knowledge Graph.
     Uses NetworkX if available, or lightweight Graph fallback.
     Models Statutes, Landmark Judgments, and Legal Doctrines with explicit relationships.
     """

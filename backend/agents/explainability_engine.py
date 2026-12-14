@@ -37,9 +37,8 @@ class ExplainabilityEngineStage(PipelineStage):
 
         source_summary = ", ".join(d.source_id for d in docs[:2]) or "no sufficiently relevant local sources"
         plain_language = (
-            f"This is a preliminary Indian-law research result for: '{analysis.issue}'. "
-            f"The pipeline found {source_summary}. Check those records against current official sources and the full facts. "
-            f"Conclusion for review: {analysis.conclusion}"
+            f"{analysis.conclusion} {analysis.application} "
+            f"Supporting local source(s): {source_summary}. The local corpus is selective; verify current law and unresolved facts."
         )
 
         return ExplainabilityOutput(

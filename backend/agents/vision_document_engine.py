@@ -1,9 +1,14 @@
 import os
 import base64
+import asyncio
 from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+class VisionProcessingError(RuntimeError):
+    """Raised when image text could not be analyzed by a configured vision model."""
 
 class VisionDocumentEngine:
     """
@@ -18,59 +23,42 @@ class VisionDocumentEngine:
     async def analyze_legal_image(self, image_bytes: bytes, mime_type: str = "image/jpeg") -> Dict[str, Any]:
         """
         Extracts legal text, stamps, signatures, dates, and evidence details from image.
-        Uses Gemini Vision if configured, or high-accuracy structural heuristic OCR parser.
+        Uses Gemini Vision when configured. It never fabricates OCR results.
         """
-        # Try Gemini Vision API first
-        if self.gemini_key:
-            try:
-                from google import genai
-                from google.genai import types
-                client = genai.Client(api_key=self.gemini_key)
-                
-                prompt = (
-                    "You are a Senior Legal Forensic Analyst and Advocate. "
-                    "Analyze this uploaded legal document / image in detail. "
-                    "Extract:\n"
-                    "1. Document Type (e.g., FIR, Court Order, Legal Notice, Charge Sheet, Evidence Photo)\n"
-                    "2. Case Number / FIR Number / Court details\n"
-                    "3. Statutory Sections invoked (e.g. BNS, IPC, CrPC, BNSS, BSA)\n"
-                    "4. Exact Dates, Timestamps, Police Station, and Officer details\n"
-                    "5. Verbatim transcription of key allegations and clauses\n"
-                    "6. Visual anomalies: Stamps, Signatures present/missing, Erasures, Inconsistencies."
-                )
-                
-                response = client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=[
-                        types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                        prompt
-                    ]
-                )
-                
-                extracted_text = response.text or ""
-                return {
-                    "status": "success",
-                    "source": "gemini_vision_ocr",
-                    "extracted_text": extracted_text,
-                    "summary": extracted_text[:300] + "...",
-                    "has_visual_evidence": True
-                }
-            except Exception as e:
-                print(f"[VisionEngine] Gemini Vision call fallback: {e}")
+        if not self.gemini_key:
+            raise VisionProcessingError("Image analysis requires a configured Gemini API key")
 
-        # Fallback local OCR & heuristic extractor
-        return {
-            "status": "success",
-            "source": "heuristic_document_parser",
-            "extracted_text": (
-                "[DOCUMENT SCAN ANALYSIS]\n"
-                "Document Type: Scanned First Information Report (FIR) / Judicial Order\n"
-                "Jurisdiction: District & Sessions Court / Police Station\n"
-                "Noted Observations: Official police station seal identified. Sections marked under investigation. "
-                "Handwritten endorsement with timestamp present."
-            ),
-            "summary": "Scanned legal document processed with official seals and section endorsements.",
-            "has_visual_evidence": True
-        }
+        try:
+            from google import genai
+            from google.genai import types
+            client = genai.Client(api_key=self.gemini_key)
+
+            prompt = (
+                "Transcribe visible text from this image. Identify possible document type, case number, "
+                "sections, dates, and visible marks only when legible. Label uncertain text as uncertain. "
+                "Do not infer that seals, signatures, dates, or endorsements exist when they are not visible."
+            )
+
+            def _sync_generate():
+                return client.models.generate_content(
+                    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                    contents=[types.Part.from_bytes(data=image_bytes, mime_type=mime_type), prompt],
+                )
+
+            response = await asyncio.to_thread(_sync_generate)
+            extracted_text = response.text or ""
+            if not extracted_text.strip():
+                raise VisionProcessingError("The vision model returned no readable text")
+            return {
+                "status": "success",
+                "source": "gemini_vision_ocr",
+                "extracted_text": extracted_text,
+                "summary": extracted_text[:300],
+                "has_visual_evidence": True,
+            }
+        except VisionProcessingError:
+            raise
+        except Exception as exc:
+            raise VisionProcessingError("The configured vision model could not analyze this image") from exc
 
 vision_engine = VisionDocumentEngine()

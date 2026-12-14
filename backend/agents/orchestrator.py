@@ -13,7 +13,6 @@ from models.schemas import (
     ExplainabilityInput,
     TrustInput,
     DecisionInput,
-    FeedbackInput,
     FinalRecommendation,
 )
 from agents.query_intake import LegalQueryIntakeStage
@@ -24,21 +23,20 @@ from agents.reasoning_engine import LegalReasoningEngineStage
 from agents.explainability_engine import ExplainabilityEngineStage
 from agents.trust_evaluation import TrustEvaluationStage
 from agents.decision_intelligence import DecisionIntelligenceStage
-from agents.human_feedback import feedback_manager
 
 PIPELINE_STAGES_METADATA = [
     {"id": "intake", "name": "Legal Query Intake", "desc": "Normalizes query and classifies legal domain"},
     {"id": "orchestrator", "name": "Agent Orchestrator", "desc": "Top-level controller managing pipeline execution"},
-    {"id": "planning", "name": "Planning Agent", "desc": "Decomposes query into statute and case-law sub-tasks"},
-    {"id": "task_allocation", "name": "Task Allocation Agent", "desc": "Assigns tools and manages concurrency batches"},
-    {"id": "retrieval", "name": "Retrieval Agent", "desc": "Weighted BM25 and dense-vector fusion over the local legal corpus"},
-    {"id": "knowledge_graph", "name": "Dynamic Legal Knowledge Graph", "desc": "Neo4j / NetworkX graph of precedents & doctrines"},
-    {"id": "foundation_model", "name": "Foundation Model", "desc": "LLM inference grounded on retrieved context"},
+    {"id": "planning", "name": "Planning Agent", "desc": "Creates fixed statute, precedent, and procedure retrieval tasks"},
+    {"id": "task_allocation", "name": "Task Allocation Agent", "desc": "Maps retrieval tasks to tools; it does not run independent agents"},
+    {"id": "retrieval", "name": "Retrieval Agent", "desc": "Runs local corpus search and a separate graph lookup"},
+    {"id": "knowledge_graph", "name": "Local Legal Knowledge Graph", "desc": "Looks up relationships in a small, hard-coded in-memory graph"},
+    {"id": "foundation_model", "name": "Foundation Model", "desc": "Calls the configured model with retrieved local context"},
     {"id": "reasoning", "name": "Legal Reasoning Engine", "desc": "Executes structured IRAC legal analysis"},
     {"id": "explainability", "name": "Explainability Engine", "desc": "Generates plain-language explanation and citation chain"},
     {"id": "trust", "name": "Evidence Evaluation", "desc": "Checks explicit references against retrieved records and reports a heuristic signal"},
     {"id": "decision", "name": "Decision Intelligence Module", "desc": "Synthesizes ranked recommendation options with tradeoffs"},
-    {"id": "human_feedback", "name": "Human Feedback Module", "desc": "Lawyer-in-the-loop review and continuous ranking feedback"},
+    {"id": "human_feedback", "name": "Human Feedback Module", "desc": "Accepts explicit feedback in memory; it does not train or update rankings"},
     {"id": "final", "name": "Final Legal Recommendation", "desc": "Formatted recommendation with citations, sections & breakthroughs"}
 ]
 
@@ -57,7 +55,6 @@ class AgentOrchestrator:
         self.explainability_stage = ExplainabilityEngineStage()
         self.trust_stage = TrustEvaluationStage()
         self.decision_stage = DecisionIntelligenceStage()
-        self.feedback_stage = feedback_manager
 
     async def execute_stream(
         self,
@@ -180,8 +177,8 @@ class AgentOrchestrator:
         async for evt in emit("retrieval", StageStatus.DONE, f"Retrieved {len(state.retrieval.retrieved_documents)} citations", f"Sources: {[c.source_id for c in state.retrieval.retrieved_documents]}"):
             yield evt
 
-        # 6. Dynamic Legal Knowledge Graph
-        async for evt in emit("knowledge_graph", StageStatus.RUNNING, "Traversing precedent graph and verifying overruling status..."):
+        # 6. Static local Legal Knowledge Graph
+        async for evt in emit("knowledge_graph", StageStatus.RUNNING, "Looking up relationships in the local in-memory graph..."):
             yield evt
         async for evt in emit("knowledge_graph", StageStatus.DONE, "Graph traversal complete", state.retrieval.graph_context[:100] + "..."):
             yield evt
@@ -189,13 +186,25 @@ class AgentOrchestrator:
         # 7. Foundation Model Call
         async for evt in emit("foundation_model", StageStatus.RUNNING, "Invoking foundation model with strict statutory grounding..."):
             yield evt
-        async for evt in emit("foundation_model", StageStatus.DONE, "Model inference successful with strict grounding"):
-            yield evt
-
         # 8. Legal Reasoning Engine (IRAC + Breakthroughs)
         async for evt in emit("reasoning", StageStatus.RUNNING, "Synthesizing IRAC analysis and discovering procedural breakthroughs..."):
             yield evt
-        state.reasoning = await self.reasoning_stage.process(ReasoningInput(intake=state.intake, retrieval=state.retrieval))
+        try:
+            state.reasoning = await self.reasoning_stage.process(ReasoningInput(intake=state.intake, retrieval=state.retrieval))
+        except Exception:
+            async for evt in emit("foundation_model", StageStatus.FAILED, "Model or reasoning step could not complete"):
+                yield evt
+            async for evt in emit("reasoning", StageStatus.FAILED, "No analysis was produced"):
+                yield evt
+            raise
+        model_status = StageStatus.DONE if state.retrieval.retrieved_documents else StageStatus.SKIPPED
+        model_message = (
+            "Configured model returned a response"
+            if state.retrieval.retrieved_documents
+            else "No local source was retrieved; no model-generated legal answer was requested"
+        )
+        async for evt in emit("foundation_model", model_status, model_message):
+            yield evt
         async for evt in emit("reasoning", StageStatus.DONE, f"Found {len(state.reasoning.breakthroughs)} Case Breakthroughs", f"Sections: {len(state.reasoning.applicable_sections)}"):
             yield evt
 
@@ -214,7 +223,7 @@ class AgentOrchestrator:
             retrieval=state.retrieval,
             scope_status=state.intake.scope_status,
         ))
-        async for evt in emit("trust", StageStatus.DONE, f"Evidence signal: {state.trust.overall_score}% ({state.trust.confidence_level.upper()})", f"Verified citations: {state.trust.verified_citations} | Unverified: {state.trust.unverified_citations} | Method: {state.trust.evaluation_method}"):
+        async for evt in emit("trust", StageStatus.DONE, f"Heuristic evidence signal: {state.trust.overall_score}%", f"Matched references: {state.trust.verified_citations} | Unmatched: {state.trust.unverified_citations} | Method: {state.trust.evaluation_method}"):
             yield evt
 
         # 11. Decision Intelligence Module
@@ -232,10 +241,9 @@ class AgentOrchestrator:
             yield evt
 
         # 12. Human Feedback Module
-        async for evt in emit("human_feedback", StageStatus.RUNNING, "Checking lawyer-in-the-loop validation status..."):
+        async for evt in emit("human_feedback", StageStatus.RUNNING, "Preparing explicit feedback controls..."):
             yield evt
-        state.feedback = await self.feedback_stage.process(FeedbackInput(decision=state.decision, user_action="pending"))
-        async for evt in emit("human_feedback", StageStatus.DONE, "Feedback module ready for user interaction"):
+        async for evt in emit("human_feedback", StageStatus.DONE, "Explicit feedback can be submitted; none is recorded by this query"):
             yield evt
 
         # 13. Final Legal Recommendation

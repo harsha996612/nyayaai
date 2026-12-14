@@ -6,9 +6,8 @@ from agents.base import PipelineStage
 class HumanFeedbackStage(PipelineStage):
     """
     Stage 11: Human Feedback Module
-    Enables lawyer-in-the-loop validation:
-    - Accepts, edits, or rejects generated legal recommendations
-    - Logs structured feedback for continuous refinement of retrieval ranking
+    Records explicit user feedback in process memory. It does not verify legal
+    advice, persist across restarts, train a model, or change retrieval ranking.
     """
 
     def __init__(self):
@@ -28,6 +27,7 @@ class HumanFeedbackStage(PipelineStage):
         
         log_entry = {
             "timestamp": time.time(),
+            "query": input_data.query,
             "action": action,
             "correction": input_data.correction,
             "original_rec": decision.primary_recommendation
@@ -36,7 +36,7 @@ class HumanFeedbackStage(PipelineStage):
         
         adjusted_text = None
         if action == "edit" and input_data.correction:
-            adjusted_text = f"Lawyer-Verified Amendment: {input_data.correction}\n\nUnderlying Framework: {decision.primary_recommendation}"
+            adjusted_text = f"User correction recorded (not independently verified): {input_data.correction}\n\nOriginal recommendation: {decision.primary_recommendation}"
         elif action == "reject":
             adjusted_text = f"Recommendation flagged for manual senior jurist review. Caveat: {input_data.correction or 'User flagged discrepancy.'}"
 

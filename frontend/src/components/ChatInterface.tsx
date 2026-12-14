@@ -62,7 +62,7 @@ export default function ChatInterface({
     {
       id: "welcome-msg",
       role: "assistant",
-      text: "Namaste! I am NyayaAI. Enter your case details, question, or attach documents & photos of FIRs/court orders. I will discover the applicable statutory sections (BNS/IPC, BNSS/CrPC) and identify strategic case breakthroughs for you.",
+      text: "Namaste! I can help search the prototype's selected Indian-law records and organize your facts into a preliminary analysis. Share a question or a short case summary; check every important provision against current official sources.",
     },
   ]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -70,6 +70,7 @@ export default function ChatInterface({
     name: string;
     type: "image" | "document";
     text: string;
+    truncated: boolean;
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -117,6 +118,7 @@ export default function ChatInterface({
         name: file.name,
         type: res.file_type,
         text: res.extracted_text,
+        truncated: Boolean(res.truncated),
       });
       if (!queryInput) {
         setQueryInput(`Case Document Analysis: ${file.name}\n${res.extracted_text.slice(0, 300)}...`);
@@ -124,8 +126,8 @@ export default function ChatInterface({
       if (textareaRef.current) {
         textareaRef.current.style.height = "100px";
       }
-    } catch {
-      alert("Failed to analyze uploaded file");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Upload processing failed");
     } finally {
       setIsUploading(false);
     }
@@ -442,6 +444,9 @@ export default function ChatInterface({
               <span style={{ maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>
                 {uploadedAttachment.name} ({uploadedAttachment.type === "image" ? "OCR Image" : "Document"})
               </span>
+              {uploadedAttachment.truncated && (
+                <span style={{ color: "var(--text-secondary)" }}>Preview is truncated</span>
+              )}
               <button
                 onClick={() => setUploadedAttachment(null)}
                 style={{ background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", display: "flex", padding: 0 }}

@@ -20,13 +20,17 @@ Use Python 3.11 or later:
 
 ```powershell
 cd backend
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Add GEMINI_API_KEY and choose LLM_PROVIDER=gemini in .env
 python main.py
 ```
 
-The API listens on `http://localhost:8000`; interactive documentation is at `http://localhost:8000/docs`.
+The API listens on `http://127.0.0.1:8001`; interactive documentation is at `http://127.0.0.1:8001/docs`. Set `LLM_PROVIDER` and the matching API key or local endpoint in `backend/.env`. An in-scope request that retrieves evidence fails visibly if its configured model is unavailable; the backend no longer substitutes a canned legal answer. Queries with no usable local source receive a cautious no-evidence response.
 
-Optional settings can be copied from `backend/.env.example`. Without an LLM key, the system uses a cautious source-grounded fallback. To use a cached Sentence Transformers model, install `backend/requirements-embeddings.txt`, set `NYAYAAI_DENSE_BACKEND=sentence-transformers`, and set `NYAYAAI_EMBEDDING_MODEL` to its model name or local path. To allow the model to be downloaded at startup, explicitly set `NYAYAAI_ALLOW_MODEL_DOWNLOAD=1`. The default offline embedding is not semantic language-model retrieval.
+Optional settings can be copied from `backend/.env.example`. To use a cached Sentence Transformers model, install `backend/requirements-embeddings.txt`, set `NYAYAAI_DENSE_BACKEND=sentence-transformers`, and set `NYAYAAI_EMBEDDING_MODEL` to its model name or local path. To allow the model to be downloaded at startup, explicitly set `NYAYAAI_ALLOW_MODEL_DOWNLOAD=1`. The default offline embedding is not semantic language-model retrieval. Uploads are limited to 10 MB; image OCR requires a configured Gemini key, and PDF extraction is limited to 20 pages and 8,000 characters.
 
 ### Frontend
 
@@ -36,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-The UI listens on `http://localhost:3000` and calls the backend at `http://localhost:8000`. Set `NEXT_PUBLIC_API_URL` to use another backend address.
+The UI listens on `http://localhost:3000` and calls the backend at `http://127.0.0.1:8001`. Set `NEXT_PUBLIC_API_URL` to use another backend address.
 
 ## Retrieval and scope diagnostic
 

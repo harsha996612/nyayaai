@@ -131,7 +131,7 @@ export async function exportLegalReportPDF(rec: FinalRecommendation): Promise<vo
   doc.setFontSize(8);
   doc.setTextColor(255, 255, 255);
   doc.text(
-    `EVIDENCE SIGNAL: ${score}% (${(rec.trust_metrics?.confidence_level ?? "N/A").toUpperCase()})`,
+    `HEURISTIC EVIDENCE SIGNAL: ${score}%`,
     pageWidth - 37,
     46.5,
     { align: "center" }
@@ -317,7 +317,7 @@ export async function exportLegalReportPDF(rec: FinalRecommendation): Promise<vo
   // ─── Trust Metrics ───
   if (rec.trust_metrics) {
     if (y > 240) y = addPage(doc, pageWidth);
-    y = drawSectionHeader(doc, "Trust & Confidence Metrics", y, pageWidth);
+    y = drawSectionHeader(doc, "Heuristic Evidence Checks", y, pageWidth);
 
     const metrics = [
       { label: "Evidence Signal", value: `${rec.trust_metrics.overall_score}%`, color: COLORS.teal },
@@ -350,7 +350,7 @@ export async function exportLegalReportPDF(rec: FinalRecommendation): Promise<vo
   // ─── Citations / Applicable Articles ───
   if (rec.applicable_articles?.length) {
     if (y > 220) y = addPage(doc, pageWidth);
-    y = drawSectionHeader(doc, `Constitutional Citations & Precedents (${rec.applicable_articles.length})`, y, pageWidth);
+    y = drawSectionHeader(doc, `Retrieved Local Source Records (${rec.applicable_articles.length})`, y, pageWidth);
 
     for (const art of rec.applicable_articles.slice(0, 6)) {
       if (y > 265) y = addPage(doc, pageWidth);

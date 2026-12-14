@@ -148,6 +148,7 @@ class DecisionOutput(BaseModel):
     disclaimers: List[str]
 
 class FeedbackInput(BaseModel):
+    query: str = ""
     decision: DecisionOutput
     user_action: str
     correction: Optional[str] = None

@@ -58,7 +58,7 @@ export function TrustGauge({ metrics }: TrustGaugeProps) {
             letterSpacing: "0.05em",
           }}
         >
-          {metrics.confidence_level} CONFIDENCE
+          HEURISTIC SIGNAL
         </span>
       </div>
 

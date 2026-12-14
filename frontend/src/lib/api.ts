@@ -4,7 +4,7 @@
  * statutory section discovery, case breakthroughs, and dual personas (Advocate vs Citizen).
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
 
 export interface StageUpdate {
   stage_id: string;
@@ -127,35 +127,55 @@ export async function streamLegalQuery(
 
     const decoder = new TextDecoder();
     let buffer = "";
+    let terminalEventReceived = false;
+
+    const handleEventBlock = (block: string) => {
+      let eventName = "";
+      const dataLines: string[] = [];
+      for (const line of block.split(/\r?\n/)) {
+        if (line.startsWith("event:")) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+      if (dataLines.length === 0) return;
+
+      try {
+        const parsed = JSON.parse(dataLines.join("\n"));
+        if (eventName === "stage_update" || parsed.stage_id) {
+          onStageUpdate?.(parsed as StageUpdate);
+        } else if (eventName === "result" || parsed.query) {
+          terminalEventReceived = true;
+          onFinalResult?.(parsed as FinalRecommendation);
+        } else if (eventName === "error" || parsed.error) {
+          terminalEventReceived = true;
+          onError?.(parsed.error || "Execution error in agent pipeline");
+        }
+      } catch {
+        terminalEventReceived = true;
+        onError?.("The analysis stream returned an unreadable response. Please retry.");
+      }
+    };
 
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        buffer += decoder.decode();
+        break;
+      }
 
       buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-
-      let currentEvent = "";
-      for (const line of lines) {
-        if (line.startsWith("event:")) {
-          currentEvent = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
-          const rawData = line.slice(5).trim();
-          try {
-            const parsed = JSON.parse(rawData);
-            if (currentEvent === "stage_update" || parsed.stage_id) {
-              onStageUpdate?.(parsed as StageUpdate);
-            } else if (currentEvent === "result" || parsed.query) {
-              onFinalResult?.(parsed as FinalRecommendation);
-            } else if (currentEvent === "error" || parsed.error) {
-              onError?.(parsed.error || "Execution error in agent pipeline");
-            }
-          } catch {
-            // ignore partial json
-          }
-        }
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || "";
+      for (const block of blocks) {
+        handleEventBlock(block);
       }
+    }
+
+    if (buffer.trim()) handleEventBlock(buffer);
+    if (!terminalEventReceived) {
+      onError?.("The analysis stream ended before an answer arrived. Please retry.");
     }
   } catch (err) {
     onError?.(err instanceof Error ? err.message : "Connection to NyayaAI backend failed");
@@ -171,6 +191,7 @@ export async function uploadLegalFile(file: File): Promise<{
   file_type: "image" | "document";
   summary?: string;
   has_visual_evidence?: boolean;
+  truncated?: boolean;
 }> {
   const formData = new FormData();
   formData.append("file", file);
@@ -181,13 +202,14 @@ export async function uploadLegalFile(file: File): Promise<{
   });
 
   if (!res.ok) {
-    throw new Error("Failed to analyze uploaded legal document or image");
+    const error = await res.json().catch(() => ({ detail: "Upload processing failed" }));
+    throw new Error(error.detail || "Upload processing failed");
   }
   return res.json();
 }
 
 /**
- * Submit lawyer-in-the-loop feedback.
+ * Submit explicit user feedback. The backend stores it in process memory only.
  */
 export async function submitHumanFeedback(params: {
   query: string;

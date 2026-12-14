@@ -61,7 +61,7 @@ export default function Hero({ onSelectSampleQuery }: HeroProps) {
           }}
         />
         <span style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--text-secondary)" }}>
-          Federated Agentic AI Framework • Constitution of India
+          Indian Law Research Prototype • Selective Local Corpus
         </span>
       </motion.div>
 
@@ -73,7 +73,7 @@ export default function Hero({ onSelectSampleQuery }: HeroProps) {
         transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
         style={{ maxWidth: "900px", marginBottom: "20px", color: "var(--text-primary)" }}
       >
-        Intelligent legal reasoning,
+        Indian-law research,
         <br />
         <span style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
           grounded in the Constitution.
@@ -94,8 +94,8 @@ export default function Hero({ onSelectSampleQuery }: HeroProps) {
           fontWeight: 400,
         }}
       >
-        A 13-stage federated multi-agent architecture delivering inspectable,
-        IRAC-structured legal analysis with full citation trails and real-time trust scoring.
+        A staged research workflow that retrieves local records and presents
+        structured analysis, with clear limits when the sources are incomplete.
       </motion.p>
 
       {/* Action Buttons */}

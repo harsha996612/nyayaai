@@ -20,7 +20,7 @@ export function CitationTrail({ articles }: CitationTrailProps) {
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <BookOpen size={18} color="var(--accent-teal)" />
           <span style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--text-primary)" }}>
-            Statutory Citations &amp; Case Jurisprudence
+            Retrieved Local Source Records
           </span>
         </div>
         <span style={{ fontSize: "0.75rem", color: "var(--text-tertiary)" }}>
@@ -104,7 +104,7 @@ export function CitationTrail({ articles }: CitationTrailProps) {
                       border: "1px solid var(--status-neutral-border)",
                     }}
                   >
-                    Rank signal {Math.round(article.relevance_score * 100)}%
+                    Query rank {Math.round(article.relevance_score * 100)}%
                   </span>
                   <ChevronDown
                     size={15}
