@@ -2,7 +2,7 @@
 
 **Updated:** 14 December 2026
 
-**Current checkpoint:** Reliability fixes, live Gemini integration, and one end-to-end answer
+**Current checkpoint:** Reliability fixes, live Gemini integration, and plain-language scope handling
 
 **Read with:** [Initial codebase audit](INITIAL_AUDIT.md)
 
@@ -12,6 +12,7 @@
 - IRAC and source-checkable breakthrough suggestions now come from one model request per query. Model-suggested authorities are filtered against retrieved source text.
 - Gemini output requests JSON with a sufficient output budget. The default model is Gemini 3.5 Flash-Lite; the local API key stays in the ignored `backend/.env` file.
 - Exact Article/Section references are included and boosted during retrieval. Basic protection/protection-form variants are grouped for matching.
+- Query intake now accepts multi-digit references such as a plain “Article 21” question while still rejecting unrelated questions.
 - The SSE client parses complete event blocks and reports a stream that ends without a result instead of leaving the chat disabled.
 - Provider health diagnostics check OpenAI-compatible `/models` endpoints. Gemini key configuration is shown accurately; the health endpoint does not claim to test Gemini connectivity.
 - Backend requirements now resolve together: FastAPI 0.115.6, `httpx` 0.28.1, and `sse-starlette` 2.2.1. A project-local virtual environment avoids the machine's incompatible global NumPy/Pillow install.
@@ -21,12 +22,12 @@
 
 | Check | Result |
 | --- | --- |
-| Backend `python -m unittest discover -s tests -v` in `backend/.venv` | Passed, 15 tests |
+| Backend `python -m unittest discover -s tests -v` in `backend/.venv` | Passed, 17 tests |
 | Backend `python -m compileall -q .` in `backend/.venv` | Passed |
 | Frontend `npm run lint` | Passed |
 | Frontend `npm run build` | Passed; production build and TypeScript check completed |
 | `python benchmark_retrieval.py` in `backend/.venv` | Completed; latest report saved to `backend/data/benchmark_last_run.json` |
-| Live browser-to-API-to-Gemini query | Passed once; Article 21 answer returned in 4,543 ms using Gemini 3.5 Flash-Lite |
+| Live browser-to-API-to-Gemini queries | Two short Article 21 questions passed in 4,543 ms and 4,759 ms using Gemini 3.5 Flash-Lite |
 
 The live question was “Explain Article 21 of the Indian Constitution in two plain-language sentences. State the source you used.” The run retrieved the Article 21 text and produced an IRAC answer plus one source-grounded constitutional issue. This demonstrates that generation is connected; it does not validate the answer's legal completeness or accuracy.
 
@@ -44,7 +45,7 @@ The scope diagnostic matched 10/10 hand-picked examples. Retrieval labels are de
 
 ## Observed model limitation
 
-Gemini 3.8 Flash returned a 504 `DEADLINE_EXCEEDED` during a later bounded request; an earlier run took about three minutes and produced a fallback IRAC answer. The local configuration now uses Gemini 3.5 Flash-Lite, which completed the sample query in 4.5 seconds. One successful question is not evidence of general reliability. The health page verifies Gemini configuration only, not live connectivity.
+Gemini 3.8 Flash returned a 504 `DEADLINE_EXCEEDED` during a later bounded request; an earlier run took about three minutes and produced a fallback IRAC answer. The local configuration now uses Gemini 3.5 Flash-Lite, which completed two short, same-topic Article 21 queries in 4.5 and 4.8 seconds. These smoke runs do not show reliability on full case fact patterns. The health page verifies Gemini configuration only, not live connectivity.
 
 ## Not yet validated or implemented
 
@@ -54,7 +55,7 @@ Gemini 3.8 Flash returned a 504 `DEADLINE_EXCEEDED` during a later bounded reque
 - The displayed stages are not 13 independent agents. Planning and allocation are substantially deterministic; there is no demonstrated independent-agent contribution or parallel reasoning evaluation.
 - Trust scores remain rule-based overlap/reference signals, not calibrated probabilities or verified hallucination rates.
 - Feedback is in process memory only. Authentication, tenant isolation, durable retention controls, and deployment safeguards are absent.
-- Only one successful small Gemini query was observed. Large fact patterns, image input, provider quotas, repeated-query reliability, and prompt-injection resistance remain unvalidated.
+- Only two successful, short same-topic Gemini queries were observed. Large fact patterns, image input, provider quotas, broad repeated-query reliability, and prompt-injection resistance remain unvalidated.
 
 ## Next phases
 

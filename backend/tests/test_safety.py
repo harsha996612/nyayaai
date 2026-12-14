@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from starlette.datastructures import Headers, UploadFile
 
 from agents.human_feedback import feedback_manager
+from agents.query_intake import LegalQueryIntakeStage
 from agents.reasoning_engine import LegalReasoningEngineStage
 from agents.vision_document_engine import vision_engine
 from llm.provider import GeminiProvider, LLMProviderError, OpenAICompatibleProvider
@@ -18,6 +19,7 @@ from rag.vector_store import VectorStoreInterface
 from main import MAX_UPLOAD_BYTES, UserFeedbackRequest, app, handle_feedback, health, upload_file
 from models.schemas import (
     Citation,
+    QueryIntakeInput,
     QueryIntakeOutput,
     ReasoningInput,
     RetrievalOutput,
@@ -46,6 +48,26 @@ def reasoning_input() -> ReasoningInput:
         intake=intake,
         retrieval=RetrievalOutput(retrieved_documents=[citation], graph_context=""),
     )
+
+
+class QueryScopeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_multi_digit_article_reference_is_accepted_as_a_legal_query(self):
+        result = await LegalQueryIntakeStage().process(
+            QueryIntakeInput(
+                raw_query="Explain Article 21 in plain, conversational language."
+            )
+        )
+
+        self.assertEqual(result.domain, "Constitutional Law")
+        self.assertEqual(result.identified_sections, ["Article 21"])
+        self.assertNotEqual(result.scope_status, "out_of_scope")
+
+    async def test_unrelated_query_is_still_rejected_by_scope_gate(self):
+        result = await LegalQueryIntakeStage().process(
+            QueryIntakeInput(raw_query="What is an apple?")
+        )
+
+        self.assertEqual(result.scope_status, "out_of_scope")
 
 
 class ProviderSafetyTests(unittest.IsolatedAsyncioTestCase):

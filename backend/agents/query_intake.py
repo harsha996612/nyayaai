@@ -12,7 +12,7 @@ FOREIGN_JURISDICTION_PATTERNS = (
 )
 LEGAL_SIGNAL = re.compile(
     r"\b(?:law|legal|court|judge|judgment|lawyer|advocate|police|arrest|detain|detention|fir|bail|"
-    r"constitution|constitutional|article\s+\d|section\s+\d|sec\.?\s*\d|act\s+\d|statute|"
+    r"constitution|constitutional|article\s+\d+|section\s+\d+|sec\.?\s*\d+|act\s+\d+|statute|"
     r"bns|bnss|ipc|crpc|bsa|pocso|ndps|pmla|it act|"
     r"rights?|contract|agreement|tenant|landlord|employer|employee|wages|fraud|theft|murder|crime|"
     r"complaint|notice|summons|petition|appeal|trial|evidence|injunction|divorce|custody|property|"
